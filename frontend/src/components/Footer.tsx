@@ -47,7 +47,7 @@ export const Footer: React.FC = () => {
             </p>
 
             <p className="text-[11px] text-[var(--muted)]">
-              Pilot Territory: Mumbai 6 Lok Sabha &amp; Multi-Tier National Roster
+              All-India Coverage: 28 States, 8 Union Territories, 780+ Districts, Major Cities &amp; Constituencies
             </p>
           </div>
 

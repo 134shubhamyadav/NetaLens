@@ -12,14 +12,16 @@ export type VerificationStatus =
   | 'UNVERIFIED';         // Unconfirmed claim / not published by authoritative tracker
 
 export type LegislativeChamber = 
-  | 'LOK_SABHA'                   // Lower House of Parliament (India)
-  | 'RAJYA_SABHA'                 // Upper House of Parliament (India)
-  | 'MAHARASHTRA_VIDHAN_SABHA';   // Legislative Assembly of Maharashtra
+  | 'LOK_SABHA'
+  | 'RAJYA_SABHA'
+  | 'STATE_VIDHAN_SABHA'
+  | 'MAHARASHTRA_VIDHAN_SABHA';
 
 export type GovernanceTier = 
   | 'TIER_1_NATIONAL'             // Higher Officials: Prime Minister, Union Cabinet Ministers, Opposition Leaders
   | 'TIER_2_STATE_REGIONAL'        // Medium Level: Chief Ministers, State Ministers, Members of Parliament (MPs)
-  | 'TIER_3_LOCAL_GRASSROOTS';    // Lower Level: Members of Legislative Assembly (MLAs), Municipal Corporators
+  | 'TIER_3_LOCAL_GRASSROOTS'     // Lower Level: Members of Legislative Assembly (MLAs), Municipal Corporators
+  | 'TIER_3_LOCAL_CIVIC';         // Alias for Local & Civic Assembly representatives
 
 export interface TraceableMetric<T = string | number> {
   value: T | null;
@@ -101,16 +103,19 @@ export interface PoliticianProfile {
   id: string;
   slug: string;
   fullName: string;
-  vernacularName: string; // Devnagari (Marathi/Hindi)
+  vernacularName: string; // Native Indian script (Hindi, Marathi, Tamil, Telugu, Kannada, Bengali, etc.)
   photoUrl: string;
   partyName: string;
   partyAbbreviation: string;
   partySymbolName: string;
   partyColorHex: string;
   constituencyName: string;
-  constituencyType: 'Lok Sabha' | 'Vidhan Sabha';
+  constituencyType: 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha';
   constituencyNumber: number;
   stateName?: string;
+  districtName?: string;
+  cityOrPlace?: string;
+  keyAreas?: string[];
   governanceTier: GovernanceTier;
   currentDesignation: string;
   age: number;
@@ -129,13 +134,60 @@ export interface PoliticianProfile {
 }
 
 export interface ConstituencySummary {
+  id?: string;
+  slug?: string;
   name: string;
-  type: 'Lok Sabha' | 'Vidhan Sabha';
-  seatNumber: number;
+  type: 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha';
+  seatNumber?: number;
+  stateName?: string;
+  districtName?: string;
+  cityOrPlace?: string;
+  reservationStatus?: 'GENERAL' | 'General' | 'SC' | 'ST';
   keyAreas: string[];
   voterCountEstimate: string;
+  electorateSize?: number;
   candidatesCount: number;
   prominentCandidates: string[];
+}
+
+export interface DistrictEntry {
+  name: string;
+  headquarters: string;
+  majorCitiesAndPlaces: string[];
+  lokSabhaSeats: string[];
+  assemblySeatsSample: string[];
+}
+
+export interface IndiaStateUT {
+  code: string;
+  slug: string;
+  name: string;
+  nativeName: string;
+  type: 'State' | 'Union Territory';
+  region: 'North' | 'South' | 'East' | 'West' | 'Central' | 'Northeast' | 'Islands';
+  capital: string;
+  lokSabhaSeats: number;
+  vidhanSabhaSeats: number;
+  rajyaSabhaSeats: number;
+  totalDistricts: number;
+  electorateEstimate: string;
+  majorLanguages: string[];
+  districts: DistrictEntry[];
+}
+
+export interface PoliticalPartyRecord {
+  id: string;
+  slug: string;
+  name: string;
+  abbreviation: string;
+  eci_recognized_status: 'NATIONAL_PARTY' | 'STATE_PARTY' | 'REGISTERED_UNRECOGNIZED';
+  official_symbol_name: string;
+  color_hex: string;
+  founded_year: number;
+  headquarters: string;
+  primary_states: string[];
+  ideology: string;
+  leadership: string;
 }
 
 export interface PoliticalActivity {

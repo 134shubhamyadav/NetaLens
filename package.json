@@ -1,0 +1,14 @@
+{
+  "name": "netalens",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=netalens-frontend",
+    "build": "npm run build --workspace=netalens-frontend",
+    "start": "npm run start --workspace=netalens-frontend",
+    "lint": "npm run lint --workspace=netalens-frontend"
+  }
+}

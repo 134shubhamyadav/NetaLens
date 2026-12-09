@@ -3,8 +3,13 @@ import './globals.css';
 import { ThemeProvider } from '@/lib/theme';
 
 export const metadata: Metadata = {
-  title: 'NetaLens (नेता लेंस) — Civic Intelligence & Public Accountability Platform',
-  description: "Don't just see the poster. Know the person. Official public records, sworn Election Commission Form 26 affidavits, and parliamentary performance records across Indian governance.",
+  title: 'NetaLens — All-India Civic Intelligence & Public Accountability Platform',
+  description: 'Pan-India civic transparency platform covering all 28 States, 8 Union Territories, districts, cities, places, parliamentary & assembly constituencies, political parties, and sworn ECI Form 26 public records.',
+  openGraph: {
+    title: 'NetaLens — All-India Civic Intelligence & Public Accountability Platform',
+    description: 'Pan-India civic transparency platform covering all 28 States, 8 Union Territories, districts, cities, places, parliamentary & assembly constituencies, political parties, and sworn ECI Form 26 public records.',
+    type: 'website',
+  },
   icons: {
     icon: '/logo.png',
     apple: '/logo.png',
@@ -16,7 +21,9 @@ export const metadata: Metadata = {
     'ECI Form 26',
     'ADR India',
     'MyNeta',
-    'Mumbai Lok Sabha',
+    'All India States',
+    'Lok Sabha',
+    'Vidhan Sabha',
     'Civic Tech',
     'Voter Information',
     'Politician Report Card'

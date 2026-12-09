@@ -1,5 +1,6 @@
 import { PoliticianProfile, ConstituencySummary } from '@/types/politician';
 import { TIERED_POLITICIANS } from './tieredPoliticians';
+import { PAN_INDIA_POLITICIANS } from './allIndiaPoliticians';
 
 export const MUMBAI_CONSTITUENCIES: ConstituencySummary[] = [
   {
@@ -1188,10 +1189,134 @@ const PILOT_MUMBAI_POLITICIANS: PoliticianProfile[] = [
   }
 ];
 
-export const SAMPLE_POLITICIANS: PoliticianProfile[] = [
-  ...PILOT_MUMBAI_POLITICIANS,
-  ...TIERED_POLITICIANS
-];
+export const PILOT_MUMBAI_POLITICIANS_LIST = PILOT_MUMBAI_POLITICIANS;
+
+const LEGACY_GEOGRAPHY_MAP: Record<
+  string,
+  { stateName: string; districtName: string; cityOrPlace: string; keyAreas: string[] }
+> = {
+  'arvind-sawant': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai City',
+    cityOrPlace: 'Mumbai (Colaba / Worli)',
+    keyAreas: ['Colaba', 'Nariman Point', 'Marine Drive', 'Malabar Hill', 'Byculla', 'Worli', 'Sewri']
+  },
+  'piyush-goyal': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai Suburban',
+    cityOrPlace: 'Mumbai (Borivali / Kandivali)',
+    keyAreas: ['Borivali', 'Dahisar', 'Magathane', 'Kandivali East', 'Charkop', 'Malad West']
+  },
+  'varsha-gaikwad': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai Suburban',
+    cityOrPlace: 'Mumbai (Bandra / Dharavi / Kurla)',
+    keyAreas: ['Bandra West', 'Bandra East', 'Dharavi', 'Chandivali', 'Kurla', 'Kalina', 'Vile Parle']
+  },
+  'rahul-shewale': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai City',
+    cityOrPlace: 'Mumbai (Dharavi / Mahim / Chembur)',
+    keyAreas: ['Dharavi', 'Sion Koliwada', 'Wadala', 'Mahim', 'Chembur', 'Anushakti Nagar']
+  },
+  'narendra-modi': {
+    stateName: 'Uttar Pradesh',
+    districtName: 'Varanasi',
+    cityOrPlace: 'Varanasi (Kashi)',
+    keyAreas: ['Varanasi Cantt', 'Varanasi North', 'Varanasi South', 'Rohaniya', 'Sevapuri', 'Dashashwamedh']
+  },
+  'rahul-gandhi': {
+    stateName: 'Uttar Pradesh',
+    districtName: 'Raebareli',
+    cityOrPlace: 'Rae Bareli',
+    keyAreas: ['Rae Bareli City', 'Bachhrawan', 'Harchandpur', 'Sareni', 'Unchahar']
+  },
+  'eknath-shinde': {
+    stateName: 'Maharashtra',
+    districtName: 'Thane',
+    cityOrPlace: 'Thane (Kopri-Pachpakhadi)',
+    keyAreas: ['Kopri', 'Pachpakhadi', 'Thane West', 'Wagle Estate', 'Naupada']
+  },
+  'aaditya-thackeray': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai City',
+    cityOrPlace: 'Mumbai (Worli)',
+    keyAreas: ['Worli', 'Lower Parel', 'Prabhadevi', 'Worli Sea Face', 'Elphinstone']
+  },
+  'amit-shah': {
+    stateName: 'Gujarat',
+    districtName: 'Gandhinagar',
+    cityOrPlace: 'Gandhinagar / Ahmedabad West',
+    keyAreas: ['Gandhinagar North', 'Kalol', 'Sanand', 'Ghatlodia', 'Vejalpur', 'Naranpura', 'Sabarmati']
+  },
+  'nitin-gadkari': {
+    stateName: 'Maharashtra',
+    districtName: 'Nagpur',
+    cityOrPlace: 'Nagpur',
+    keyAreas: ['Nagpur South West', 'Nagpur Central', 'Nagpur East', 'Nagpur West', 'Nagpur North', 'Sitabuldi']
+  },
+  'devendra-fadnavis': {
+    stateName: 'Maharashtra',
+    districtName: 'Nagpur',
+    cityOrPlace: 'Nagpur (South West)',
+    keyAreas: ['Dharampeth', 'Ramdaspeth', 'Laxmi Nagar', 'Pratap Nagar', 'Trimurti Nagar', 'Sonegaon']
+  },
+  'sanjay-dina-patil': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai Suburban',
+    cityOrPlace: 'Mumbai (Mulund / Ghatkopar / Bhandup)',
+    keyAreas: ['Mulund', 'Vikhroli', 'Bhandup West', 'Ghatkopar West', 'Ghatkopar East', 'Mankhurd']
+  },
+  'ravindra-waikar': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai Suburban',
+    cityOrPlace: 'Mumbai (Andheri / Goregaon / Jogeshwari)',
+    keyAreas: ['Jogeshwari East', 'Dindoshi', 'Goregaon', 'Versova', 'Andheri West', 'Andheri East']
+  },
+  'mangal-prabhat-lodha': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai City',
+    cityOrPlace: 'Mumbai (Malabar Hill / Walkeshwar)',
+    keyAreas: ['Malabar Hill', 'Walkeshwar', 'Girgaon', 'Cumballa Hill', 'Tardeo', 'Marine Drive']
+  },
+  'zeeshan-siddique': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai Suburban',
+    cityOrPlace: 'Mumbai (Bandra East / BKC)',
+    keyAreas: ['Bandra East', 'Bandra Kurla Complex (BKC)', 'Kherwadi', 'Nirmal Nagar', 'Santacruz East']
+  },
+  'amin-patel': {
+    stateName: 'Maharashtra',
+    districtName: 'Mumbai City',
+    cityOrPlace: 'Mumbai (Mumbadevi / Dongri)',
+    keyAreas: ['Mumbadevi', 'Dongri', 'Bhendi Bazaar', 'Kalbadevi', 'Zaveri Bazaar', 'Nagpada']
+  }
+};
+
+function enrichProfile(p: PoliticianProfile): PoliticianProfile {
+  const geo = LEGACY_GEOGRAPHY_MAP[p.slug];
+  if (!geo) return p;
+  return {
+    ...p,
+    stateName: p.stateName || geo.stateName,
+    districtName: p.districtName || geo.districtName,
+    cityOrPlace: p.cityOrPlace || geo.cityOrPlace,
+    keyAreas: p.keyAreas && p.keyAreas.length > 0 ? p.keyAreas : geo.keyAreas
+  };
+}
+
+const mergedBySlug = new Map<string, PoliticianProfile>();
+for (const p of [...PILOT_MUMBAI_POLITICIANS, ...TIERED_POLITICIANS]) {
+  const enriched = enrichProfile(p);
+  mergedBySlug.set(enriched.slug, enriched);
+}
+for (const p of PAN_INDIA_POLITICIANS) {
+  if (!mergedBySlug.has(p.slug)) {
+    mergedBySlug.set(p.slug, p);
+  }
+}
+
+export const SAMPLE_POLITICIANS: PoliticianProfile[] = Array.from(mergedBySlug.values());
 
 export interface SamplePoster {
   id: string;
@@ -1209,39 +1334,76 @@ export interface SamplePoster {
 export const SAMPLE_POSTERS: SamplePoster[] = [
   {
     id: 'poster-1',
-    title: 'Mumbai South — Campaign Hoarding (Colaba Causeway)',
+    title: 'Mumbai South (MH) — Campaign Hoarding (Colaba Causeway)',
     matchedSlug: 'arvind-sawant',
     candidateName: 'Arvind Ganpat Sawant',
     party: 'Shiv Sena (UBT)',
     symbol: 'Flaming Torch (मशाल)',
-    area: 'Colaba / Churchgate, Mumbai South',
+    area: 'Colaba / Worli, Mumbai City, Maharashtra',
     confidenceScore: 94,
     extractedSlogans: ['दक्षिण मुंबईचा विश्वासू आवाज', 'मशाल चिन्हावर शिक्का मारा'],
     ocrTokens: ['अरविंद सावंत', 'शिवसेना उद्धव बाळासाहेब ठाकरे', 'मशाल', 'लोकसभा निवडणूक २०२४', 'दक्षिण मुंबई']
   },
   {
     id: 'poster-2',
-    title: 'Mumbai North — Roadway Gantry Banner (Western Express Hwy)',
-    matchedSlug: 'piyush-goyal',
-    candidateName: 'Piyush Vedprakash Goyal',
+    title: 'Varanasi (UP) — Ghat Road Hoarding (Dashashwamedh)',
+    matchedSlug: 'narendra-modi',
+    candidateName: 'Narendra Damodardas Modi',
     party: 'Bharatiya Janata Party (BJP)',
     symbol: 'Lotus (कमल)',
-    area: 'Borivali / Kandivali East, Mumbai North',
-    confidenceScore: 97,
-    extractedSlogans: ['विकसित भारतासाठी मुंबई उत्तरेचा संकल्प', 'कमल चिन्हासमोरील बटण दाबा'],
-    ocrTokens: ['पीयूष गोयल', 'भारतीय जनता पार्टी', 'कमल फूल', 'उत्तर मुंबई', 'लोकसभा २०२४']
+    area: 'Varanasi Cantt / Kashi, Varanasi, Uttar Pradesh',
+    confidenceScore: 98,
+    extractedSlogans: ['विकसित भारत, विकसित काशी', 'कमल का बटन दबाएं'],
+    ocrTokens: ['नरेंद्र मोदी', 'भारतीय जनता पार्टी', 'कमल', 'वाराणसी लोकसभा', 'उत्तर प्रदेश']
   },
   {
     id: 'poster-3',
-    title: 'Mumbai North Central — Street Banner (Bandra Kurla Complex)',
-    matchedSlug: 'varsha-gaikwad',
-    candidateName: 'Varsha Eknath Gaikwad',
-    party: 'Indian National Congress (INC)',
-    symbol: 'Hand (हाथ)',
-    area: 'BKC / Dharavi / Bandra, Mumbai North Central',
-    confidenceScore: 91,
-    extractedSlogans: ['न्याय आणि समतेची लढाई', 'हात चिन्हासमोरील बटण दाबा'],
-    ocrTokens: ['वर्षा गायकवाड', 'काँग्रेस', 'हात चिन्ह', 'मुंबई उत्तर मध्य', '२०२४']
+    title: 'Chennai (TN) — Arterial Banner (Anna Salai / Kolathur)',
+    matchedSlug: 'mk-stalin',
+    candidateName: 'Muthuvel Karunanidhi Stalin',
+    party: 'Dravida Munnetra Kazhagam (DMK)',
+    symbol: 'Rising Sun (உதயசூரியன்)',
+    area: 'Kolathur / Anna Salai, Chennai, Tamil Nadu',
+    confidenceScore: 95,
+    extractedSlogans: ['திராவிட மாடல் ஆட்சி', 'உதயசூரியன் சின்னத்தில் வாக்களியுங்கள்'],
+    ocrTokens: ['மு.க. ஸ்டாலின்', 'திமுக', 'உதயசூரியன்', 'கொளத்தூர்', 'சென்னை']
+  },
+  {
+    id: 'poster-4',
+    title: 'Kolkata (WB) — Metro Corridor Flex (Bhabanipur / Kalighat)',
+    matchedSlug: 'mamata-banerjee',
+    candidateName: 'Mamata Banerjee',
+    party: 'All India Trinamool Congress (AITC)',
+    symbol: 'Jora Ghas Phul (জোড়া ঘাসফুল)',
+    area: 'Bhabanipur / Kalighat, Kolkata, West Bengal',
+    confidenceScore: 96,
+    extractedSlogans: ['মা মাটি মানুষ', 'জোড়া ঘাসফুলে ভোট দিন'],
+    ocrTokens: ['মমতা বন্দ্যোপাধ্যায়', 'তৃণমূল কংগ্রেস', 'ভবানীপুর', 'কলকাতা', 'পশ্চিমবঙ্গ']
+  },
+  {
+    id: 'poster-5',
+    title: 'Bengaluru South (KA) — Outer Ring Road Banner (Jayanagar)',
+    matchedSlug: 'tejasvi-surya',
+    candidateName: 'Tejasvi Surya',
+    party: 'Bharatiya Janata Party (BJP)',
+    symbol: 'Lotus (कमल)',
+    area: 'Jayanagar / Basavanagudi, Bengaluru Urban, Karnataka',
+    confidenceScore: 92,
+    extractedSlogans: ['ನಮ್ಮ ಬೆಂಗಳೂರು ದಕ್ಷಿಣ', 'ಕಮಲದ ಚಿಹ್ನೆಗೆ ಮತ ನೀಡಿ'],
+    ocrTokens: ['ತೇಜಸ್ವಿ ಸೂರ್ಯ', 'ಬಿಜೆಪಿ', 'ಬೆಂಗಳೂರು ದಕ್ಷಿಣ', 'ಕರ್ನಾಟಕ', 'ಲೋಕಸಭೆ']
+  },
+  {
+    id: 'poster-6',
+    title: 'New Delhi (DL) — Connaught Place Transit Standee',
+    matchedSlug: 'arvind-kejriwal',
+    candidateName: 'Arvind Kejriwal',
+    party: 'Aam Aadmi Party (AAP)',
+    symbol: 'Broom (झाड़ू)',
+    area: 'Connaught Place / Gole Market, New Delhi, Delhi (NCT)',
+    confidenceScore: 93,
+    extractedSlogans: ['काम की राजनीति, शिक्षा और स्वास्थ्य', 'झाड़ू पर बटन दबाएं'],
+    ocrTokens: ['अरविंद केजरीवाल', 'आम आदमी पार्टी', 'झाड़ू', 'नई दिल्ली', 'दिल्ली']
   }
 ];
+
 

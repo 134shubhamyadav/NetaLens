@@ -1,0 +1,10 @@
+{
+  "name": "NetaLens — All-India Civic Intelligence & Public Accountability Platform",
+  "description": "Pan-India civic transparency platform covering all 28 States, 8 Union Territories, districts, cities, places, parliamentary & assembly constituencies, political parties, and sworn ECI Form 26 public records.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
