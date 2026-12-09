@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --canvas: #FAFAF9;
+    --card: #FFFFFF;
+    --card-foreground: #0C0A09;
+    --subtle: #F5F5F4;
+    --ink: #0C0A09;
+    --ink-secondary: #44403C;
+    --muted: #78716C;
+    --border: #E7E5E4;
+    --border-strong: #D6D3D1;
+    --border-active: #1C1917;
+    --accent-amber: #D97706;
+    --accent-emerald: #059669;
+    --accent-navy: #1E293B;
+  }
+
+  .dark {
+    --canvas: #0B0C10;
+    --card: #13151B;
+    --card-foreground: #F8FAFC;
+    --subtle: #191C24;
+    --ink: #F8FAFC;
+    --ink-secondary: #CBD5E1;
+    --muted: #94A3B8;
+    --border: #222631;
+    --border-strong: #333948;
+    --border-active: #F8FAFC;
+    --accent-amber: #F59E0B;
+    --accent-emerald: #10B981;
+    --accent-navy: #38BDF8;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* Financial Times & Gazette Editorial Typography */
+.font-serif-civic {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+  font-feature-settings: "liga" 1, "dlig" 1;
+}
+
+/* Bloomberg Terminal & Tabular Monospace Grid */
+.font-mono-data {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.01em;
+}
+
+/* Linear-style high-performance hardware-accelerated transitions */
+.transition-linear-fast {
+  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), 
+              color 120ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+/* Restrained Linear-style hairline borders */
+.border-hairline {
+  border-width: 1px;
+  border-style: solid;
+}
+
+/* Bloomberg Table High-Density Cells */
+.table-dense-cell {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Respect Accessibility Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Restrained scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: var(--subtle);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}

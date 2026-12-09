@@ -1,0 +1,30 @@
+
+    <title>Errors Found</title>
+    <style type="text/css">
+    <!--
+        body {
+        background-color:    #fff;
+        margin:                40px;
+        font-family:        Lucida Grande, Verdana, Sans-serif;
+        font-size:            12px;
+        color:                #000000;
+        }
+        
+        #content  {
+        border:                #999 1px solid;
+        background-color:    #fff;
+        padding:            20px 20px 12px 20px;
+        }
+        
+        h1 {
+        font-weight:        normal;
+        font-size:            14px;
+        color:                #FF0000;
+        margin:             0 0 4px 0;
+        }
+    -->
+    </style>
+    <div id="content">
+        <h1>An Error Was Encountered [Application Exited]</h1>
+        <p><ol><li> Requested <b>Controller Class Not Found</b> for Request Path: <b>'media/candidates_images/2019/10/waikar_ravindra.jpg'</b>.<br>[Please check if a valid php class file has been placed in the appropriate location under your <b>controller</b> folder.<br>Also, if you are simply requesting for <b>index.php</b>, make sure the <b>default controller</b> is a valid & existing controller class. The default controller is set in <b>'config.php'</b> under the <b>$config['controller_index_default']</b> option.] </li></ol></p>
+    </div>

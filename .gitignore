@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Database & Scratch
+*.db
+*.sqlite
+*.sqlite3
+scratch/
+
+# Build & Logs
+dist/
+build/
+.next/
+*.log
+npm-debug.log*
