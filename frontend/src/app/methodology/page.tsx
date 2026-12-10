@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SourcingManifesto } from '@/components/SourcingManifesto';
 import { ReportCardAnatomy } from '@/components/ReportCardAnatomy';
+import { NationalRepresentativesBreakdown } from '@/components/NationalRepresentativesBreakdown';
 import { Scale, ShieldCheck, Database, FileText, ExternalLink, Lock } from 'lucide-react';
 
 export default function MethodologyPage() {
@@ -72,6 +73,9 @@ export default function MethodologyPage() {
             </div>
           </div>
         </section>
+
+        {/* 2026 Consolidated National Representatives Scope & Anti-Double-Counting Standards */}
+        <NationalRepresentativesBreakdown id="national-representatives-methodology" defaultTab="totals" />
 
         {/* Sourcing Manifesto Rules */}
         <SourcingManifesto />

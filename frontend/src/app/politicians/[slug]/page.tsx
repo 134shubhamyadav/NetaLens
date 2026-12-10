@@ -54,6 +54,8 @@ export default function PoliticianProfilePage() {
     if (!slug) return;
     const found = getPoliticianBySlug(slug) || null;
     setPolitician(found);
+    setActiveTab('timeline');
+    setActivities([]);
     recordProfileView(slug);
     setBookmarked(isBookmarked(slug));
 
@@ -106,9 +108,26 @@ export default function PoliticianProfilePage() {
     }
   };
 
+  const isVacant = pol.partyAbbreviation === 'VAC' || pol.fullName.toLowerCase().includes('vacant');
+  const currentPeriodLabel = isVacant
+    ? 'Currently Vacant'
+    : pol.constituencyType === 'Municipal Body'
+      ? pol.affidavitFilingDate && /^\d{4}/.test(pol.affidavitFilingDate)
+        ? `${pol.affidavitFilingDate} Term`
+        : 'Current Municipal Term'
+      : pol.constituencyType === 'Lok Sabha'
+        ? '18th Lok Sabha (2024 — Present)'
+        : pol.constituencyType === 'Rajya Sabha'
+          ? 'Serving Elected Term'
+          : pol.constituencyType === 'Vidhan Parishad'
+            ? 'Serving Council Term'
+            : pol.constituencyType === 'Gram Panchayat'
+              ? 'Current Panchayat Term'
+              : 'Current Assembly Term';
+
   const careerTimeline = [
     {
-      period: '2024 — Present',
+      period: currentPeriodLabel,
       role: pol.currentDesignation,
       body: pol.legislative?.chamberDisplayName || pol.constituencyType,
       jurisdiction: [pol.constituencyName, pol.districtName, pol.stateName]
@@ -117,21 +136,27 @@ export default function PoliticianProfilePage() {
       isCurrent: true
     },
     {
-      period: '2019 — 2024',
-      role: 'Elected Legislative / Executive Public Role',
-      body:
+      period: 'Constitutional / Local Body',
+      role:
         pol.constituencyType === 'Lok Sabha'
-          ? '17th Lok Sabha / Public Leadership'
+          ? 'House of the People — Union Parliament'
           : pol.constituencyType === 'Rajya Sabha'
-            ? 'Rajya Sabha / Parliamentary Leadership'
-            : `${pol.stateName || 'State'} Legislative Assembly`,
-      jurisdiction: `${pol.constituencyName}, ${pol.stateName || 'India'}`,
+            ? 'Council of States — Union Parliament (Elected)'
+            : pol.constituencyType === 'Vidhan Parishad'
+              ? `${pol.stateName || 'State'} Legislative Council (Vidhan Parishad)`
+              : pol.constituencyType === 'Municipal Body'
+                ? `Urban Local Body — ${pol.cityOrPlace || pol.districtName || 'Municipal Governance'}`
+                : pol.constituencyType === 'Gram Panchayat'
+                  ? 'Three-Tier Panchayati Raj Institution (Rural Local Body)'
+                  : `${pol.stateName || 'State'} Legislative Assembly (Vidhan Sabha)`,
+      body: pol.partyName,
+      jurisdiction: `${pol.constituencyName}${pol.constituencyNumber ? ` (#${pol.constituencyNumber})` : ''}, ${pol.stateName || 'India'}`,
       isCurrent: false
     },
     {
       period: 'Affidavit Audit',
       role: pol.primaryAffidavitDocTitle,
-      body: `Filed ${pol.affidavitFilingDate} · Last Audited ${pol.lastAuditedDate}`,
+      body: `Cycle: ${pol.affidavitFilingDate} · Last Audited ${pol.lastAuditedDate}`,
       jurisdiction: pol.verificationAuditSummary,
       isCurrent: false
     }
@@ -141,12 +166,15 @@ export default function PoliticianProfilePage() {
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8 animate-gov-fade-up"
+      >
         {/* Breadcrumbs & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <Breadcrumbs
             items={[
-              { label: 'All-India Leaders', href: '/politicians' },
+              { label: 'Representatives Directory', href: '/politicians' },
               ...(pol.stateName
                 ? [
                     {
@@ -162,37 +190,38 @@ export default function PoliticianProfilePage() {
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <Link
               href={`/compare?c1=${pol.slug}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono-data text-[var(--ink)] hover:border-[var(--accent-amber)] transition-linear-fast shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--ink)] hover:border-[var(--gov-navy)] hover:text-[var(--gov-navy)] transition-linear-fast"
             >
-              <Scale className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
+              <Scale className="w-3.5 h-3.5 text-[var(--gov-navy)]" />
               <span>Compare Leader</span>
             </Link>
 
             <button
               onClick={handleBookmarkToggle}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono-data transition-linear-fast cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border text-xs font-medium transition-linear-fast cursor-pointer ${
                 bookmarked
-                  ? 'bg-amber-500/10 border-amber-500/30 text-[var(--accent-amber)] font-bold'
-                  : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted)] hover:text-[var(--ink)]'
+                  ? 'bg-[var(--gov-navy-soft)] border-[var(--gov-navy)] text-[var(--gov-navy)] font-semibold'
+                  : 'bg-[var(--card)] border-[var(--border)] text-[var(--ink-secondary)] hover:text-[var(--ink)]'
               }`}
             >
-              <Bookmark className={`w-3.5 h-3.5 ${bookmarked ? 'fill-[var(--accent-amber)]' : ''}`} />
-              <span>{bookmarked ? 'Saved' : 'Save Profile'}</span>
+              <Bookmark className={`w-3.5 h-3.5 ${bookmarked ? 'fill-[var(--gov-navy)]' : ''}`} />
+              <span>{bookmarked ? 'Saved' : 'Save Dossier'}</span>
             </button>
 
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono-data text-[var(--muted)] hover:text-[var(--ink)] transition-linear-fast shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-linear-fast cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>{copied ? 'Link Copied!' : 'Share'}</span>
+              <span>{copied ? 'Link Copied' : 'Share'}</span>
             </button>
           </div>
         </div>
 
-        {/* Hero Identity Bento Header */}
-        <section className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
-          <div className="flex flex-col md:flex-row items-start justify-between gap-6 relative z-10">
+        {/* Hero Identity Official Dossier Header */}
+        <section className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs relative">
+          <div className="h-1 w-full bg-[var(--gov-navy)]" aria-hidden="true" />
+          <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start justify-between gap-6 relative z-10">
             <div className="flex flex-col sm:flex-row items-start gap-5">
               <PoliticianAvatar
                 fullName={pol.fullName}
@@ -327,7 +356,7 @@ export default function PoliticianProfilePage() {
         </section>
 
         {/* Section Tabs */}
-        <div className="flex border-b border-[var(--border)] bg-[var(--card)] rounded-t-xl px-2 text-xs font-semibold font-mono-data overflow-x-auto shadow-2xs">
+        <div className="flex border-b border-[var(--border)] bg-[var(--card)] rounded-t-xl px-2 text-xs font-medium overflow-x-auto shadow-2xs">
           {[
             { id: 'timeline', label: 'Career & Jurisdiction' },
             { id: 'finances', label: 'Finances (Self & Spouse)' },
@@ -345,7 +374,7 @@ export default function PoliticianProfilePage() {
               }
               className={`py-3.5 px-4 whitespace-nowrap border-b-2 transition-linear-fast cursor-pointer ${
                 activeTab === tab.id
-                  ? 'border-[var(--ink)] text-[var(--ink)] bg-[var(--subtle)] font-bold'
+                  ? 'border-[var(--gov-navy)] text-[var(--gov-navy)] bg-[var(--gov-navy-soft)]/50 font-semibold'
                   : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)]'
               }`}
             >
@@ -356,14 +385,14 @@ export default function PoliticianProfilePage() {
 
         {/* TAB 1: TIMELINE */}
         {activeTab === 'timeline' && (
-          <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-6">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-2xs space-y-6 animate-gov-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div>
                 <h3 className="text-lg font-bold font-serif-civic text-[var(--ink)]">
                   Public Office Timeline &amp; Audit Provenance
                 </h3>
                 <p className="text-xs text-[var(--muted)] font-mono-data mt-0.5">
-                  Age: {pol.age} · Gender: {pol.gender} · Party Symbol: {pol.partySymbolName}
+                  {pol.age > 0 ? `Age: ${pol.age}` : 'Official Registry Record'} · Gender: {pol.gender} · Party Symbol: {pol.partySymbolName}
                 </p>
               </div>
               <GroqContextExplainer
@@ -533,40 +562,60 @@ export default function PoliticianProfilePage() {
               <div className="p-3 bg-[var(--subtle)] rounded-lg border border-[var(--border)]">
                 <span className="text-[10px] uppercase text-[var(--muted)] block">Total Cases</span>
                 <span className="text-lg font-bold text-[var(--ink)]">
-                  {pol.legal.totalCases.value}
+                  {pol.legal.totalCases.value !== null ? pol.legal.totalCases.value : 'Unverified'}
                 </span>
               </div>
               <div className="p-3 bg-[var(--subtle)] rounded-lg border border-[var(--border)]">
                 <span className="text-[10px] uppercase text-[var(--muted)] block">Pending</span>
                 <span className="text-lg font-bold text-[var(--ink)]">
-                  {pol.legal.pendingCases.value}
+                  {pol.legal.pendingCases.value !== null ? pol.legal.pendingCases.value : 'Unverified'}
                 </span>
               </div>
               <div className="p-3 bg-[var(--subtle)] rounded-lg border border-[var(--border)]">
                 <span className="text-[10px] uppercase text-[var(--muted)] block">Charges Framed</span>
                 <span className="text-lg font-bold text-[var(--ink)]">
-                  {pol.legal.chargesFramed.value}
+                  {pol.legal.chargesFramed.value !== null ? pol.legal.chargesFramed.value : 'Unverified'}
                 </span>
               </div>
               <div className="p-3 bg-[var(--subtle)] rounded-lg border border-[var(--border)]">
                 <span className="text-[10px] uppercase text-[var(--muted)] block">Convictions</span>
                 <span className="text-lg font-bold text-[var(--accent-emerald)]">
-                  {pol.legal.convictions.value}
+                  {pol.legal.convictions.value !== null ? pol.legal.convictions.value : 'Unverified'}
                 </span>
               </div>
             </div>
 
             {pol.legal.cases.length === 0 ? (
-              <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-[var(--accent-emerald)] shrink-0 mt-0.5" />
+              <div
+                className={`p-6 rounded-xl flex items-start gap-3 border ${
+                  pol.legal.totalCases.value === null
+                    ? 'bg-[var(--subtle)] border-[var(--border)]'
+                    : 'bg-emerald-500/10 border-emerald-500/20'
+                }`}
+              >
+                {pol.legal.totalCases.value === null ? (
+                  <ShieldCheck className="w-5 h-5 text-[var(--accent-amber)] shrink-0 mt-0.5" />
+                ) : (
+                  <CheckCircle className="w-5 h-5 text-[var(--accent-emerald)] shrink-0 mt-0.5" />
+                )}
                 <div>
-                  <h4 className="font-bold text-sm text-[var(--accent-emerald)] font-mono-data">
-                    {pol.legal.totalCases.value === 0
-                      ? 'Zero Criminal Cases Declared (Item 5 & 6)'
-                      : `${pol.legal.totalCases.value} Pending Case(s) Declared · ${pol.legal.convictions.value} Convictions`}
+                  <h4
+                    className={`font-bold text-sm font-mono-data ${
+                      pol.legal.totalCases.value === null
+                        ? 'text-[var(--ink)]'
+                        : 'text-[var(--accent-emerald)]'
+                    }`}
+                  >
+                    {pol.legal.totalCases.value === null
+                      ? pol.legal.totalCases.formattedDisplay
+                      : pol.legal.totalCases.value === 0
+                        ? 'Zero Criminal Cases Declared (Item 5 & 6)'
+                        : `${pol.legal.totalCases.value} Pending Case(s) Declared · ${pol.legal.convictions.value ?? 0} Convictions`}
                   </h4>
                   <p className="text-xs text-[var(--ink-secondary)] mt-1 leading-relaxed">
-                    Under Indian constitutional jurisprudence, pending criminal allegations are distinct from framed charges and judicial convictions. Refer to the candidate&apos;s sworn ECI Form 26 filing for full court docket numbers.
+                    {pol.legal.totalCases.value === null
+                      ? 'Centralized ECI Form 26 court schedules are not uniformly digitized for this tier or recent filing cycle. Inspect the primary State Election Commission, ECI, or official portal directly for certified nomination affidavits.'
+                      : "Under Indian constitutional jurisprudence, pending criminal allegations are distinct from framed charges and judicial convictions. Refer to the candidate's sworn ECI Form 26 filing for full court docket numbers."}
                   </p>
                 </div>
               </div>
@@ -736,55 +785,89 @@ export default function PoliticianProfilePage() {
               </span>
             </div>
 
-            <div className="space-y-3">
-              {activities.map(act => (
-                <article
-                  key={act.id}
-                  className="p-4 bg-[var(--subtle)] rounded-xl border border-[var(--border)] space-y-2 text-left"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-mono-data text-[10px]">
-                      <span className="px-2 py-0.5 rounded font-bold uppercase bg-[var(--card)] text-[var(--ink)] border border-[var(--border)]">
-                        {act.activity_type.replace(/_/g, ' ')}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-[var(--card)] text-[var(--ink-secondary)] border border-[var(--border)]">
-                        {act.category}
-                      </span>
+            {activities.length === 0 ? (
+              <div className="p-6 bg-[var(--subtle)] rounded-xl border border-[var(--border)] space-y-3 text-xs">
+                <p className="font-serif-civic font-bold text-sm text-[var(--ink)]">
+                  No standalone press or debate briefings are indexed yet for {pol.fullName}
+                </p>
+                <p className="text-[var(--ink-secondary)] leading-relaxed">
+                  NetaLens only attaches verified primary records from Digital Sansad, PIB, ECI, State Assemblies (NeVA), and State Election Commissions—never unverified social media posts. You can inspect official filings directly via the links below:
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1 font-mono-data">
+                  <a
+                    href={pol.primaryAffidavitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-md bg-[var(--gov-navy)] text-white font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
+                  >
+                    <span>Open Official Portal Record</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <Link
+                    href="/activity"
+                    className="px-3.5 py-2 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--ink)] hover:border-[var(--gov-navy)] font-medium"
+                  >
+                    Browse All-India Activity Timeline
+                  </Link>
+                  <Link
+                    href="/news"
+                    className="px-3.5 py-2 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--ink)] hover:border-[var(--gov-navy)] font-medium"
+                  >
+                    Parliamentary &amp; Civic Updates
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {activities.map(act => (
+                  <article
+                    key={act.id}
+                    className="p-4 bg-[var(--subtle)] rounded-xl border border-[var(--border)] space-y-2 text-left"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-mono-data text-[10px]">
+                        <span className="px-2 py-0.5 rounded font-bold uppercase bg-[var(--card)] text-[var(--ink)] border border-[var(--border)]">
+                          {act.activity_type.replace(/_/g, ' ')}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-[var(--card)] text-[var(--ink-secondary)] border border-[var(--border)]">
+                          {act.category}
+                        </span>
+                      </div>
+                      <time className="text-[11px] font-mono-data text-[var(--muted)]">
+                        {new Date(act.published_at).toLocaleDateString('en-IN', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric'
+                        })}
+                      </time>
                     </div>
-                    <time className="text-[11px] font-mono-data text-[var(--muted)]">
-                      {new Date(act.published_at).toLocaleDateString('en-IN', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </time>
-                  </div>
 
-                  <h4 className="text-sm font-serif-civic font-bold text-[var(--ink)]">
-                    {act.title}
-                  </h4>
+                    <h4 className="text-sm font-serif-civic font-bold text-[var(--ink)]">
+                      {act.title}
+                    </h4>
 
-                  <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-                    {act.summary}
-                  </p>
+                    <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                      {act.summary}
+                    </p>
 
-                  <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono-data text-[var(--muted)]">
-                    <span>Source: {act.source_publisher}</span>
-                    {act.source_url && (
-                      <a
-                        href={act.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[var(--ink)] font-semibold hover:underline"
-                      >
-                        <span>Official Record</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
+                    <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono-data text-[var(--muted)]">
+                      <span>Source: {act.source_publisher}</span>
+                      {act.source_url && (
+                        <a
+                          href={act.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[var(--ink)] font-semibold hover:underline"
+                        >
+                          <span>Official Record</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -50,26 +50,26 @@ export default function PartiesDirectoryPage() {
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
-        <Breadcrumbs items={[{ label: 'All-India Political Parties' }]} />
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6 animate-gov-fade-up"
+      >
+        <Breadcrumbs items={[{ label: 'Political Parties' }]} />
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] animate-pulse"></span>
-              <p className="text-[11px] font-mono-data uppercase tracking-wider text-[var(--muted)]">
-                Election Commission of India Recognized Organizations Registry
-              </p>
-            </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--gov-navy)]">
+              Election Commission of India Recognized Organizations Registry
+            </p>
             <h1 className="text-3xl sm:text-4xl font-serif-civic font-bold text-[var(--ink)] tracking-tight">
               All-India Political Parties Directory
             </h1>
-            <p className="text-sm text-[var(--ink-secondary)] max-w-2xl mt-1 leading-relaxed">
+            <p className="text-sm text-[var(--ink-secondary)] max-w-2xl leading-relaxed">
               All {nationalCount} ECI-recognized National Parties and {stateCount} major State &amp; Regional Parties across India with official election symbols, headquarters, primary states, and audited representatives.
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 self-start md:self-end bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] font-mono-data text-xs">
+          <div className="flex items-center gap-1.5 self-start md:self-end bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] text-xs">
             {[
               { id: 'ALL', label: `All (${partiesWithCounts.length})` },
               { id: 'NATIONAL', label: `National (${nationalCount})` },
@@ -78,10 +78,10 @@ export default function PartiesDirectoryPage() {
               <button
                 key={tab.id}
                 onClick={() => setFilterType(tab.id as 'ALL' | 'NATIONAL' | 'STATE')}
-                className={`px-3 py-1 rounded transition-linear-fast cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md font-medium transition-linear-fast cursor-pointer ${
                   filterType === tab.id
-                    ? 'bg-[var(--ink)] text-[var(--canvas)] font-bold shadow-xs'
-                    : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    ? 'bg-[var(--gov-navy)] text-white font-semibold shadow-2xs'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
                 }`}
               >
                 {tab.label}
@@ -118,33 +118,38 @@ export default function PartiesDirectoryPage() {
                 className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs hover:border-[var(--border-strong)] transition-linear-fast flex flex-col justify-between group"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center border shadow-2xs"
-                        style={{ backgroundColor: `${color}15`, borderColor: `${color}30` }}
-                      >
-                        <PartySymbol partyAbbreviation={party.abbreviation} size={14} />
-                      </div>
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+                    <div className="flex items-center gap-3">
+                      <PartySymbol
+                        partyAbbreviation={party.abbreviation}
+                        partySlug={party.slug}
+                        partyName={party.name}
+                        size={44}
+                        withFrame
+                      />
                       <span
-                        className="px-2 py-0.5 rounded text-xs font-bold text-white font-mono-data shadow-2xs"
+                        className="px-2.5 py-1 rounded text-xs font-bold text-white font-mono-data shadow-2xs"
                         style={{ backgroundColor: color }}
                       >
                         {party.abbreviation}
                       </span>
                     </div>
 
-                    <span className="text-[10px] font-mono-data uppercase px-2 py-0.5 rounded bg-[var(--subtle)] text-[var(--muted)] border border-[var(--border)]">
-                      {party.eci_recognized_status.replace(/_/g, ' ')}
+                    <span className="text-[11px] font-mono-data text-[var(--muted)]">
+                      {party.eci_recognized_status === 'NATIONAL_PARTY'
+                        ? 'National Party'
+                        : party.eci_recognized_status === 'STATE_PARTY'
+                          ? 'State Party'
+                          : 'Registered'}
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-bold font-serif-civic text-[var(--ink)] group-hover:text-[var(--accent-amber)] transition-linear-fast leading-snug">
+                    <h3 className="text-lg font-bold font-serif-civic text-[var(--ink)] group-hover:text-[var(--gov-navy)] transition-linear-fast leading-snug">
                       {party.name}
                     </h3>
                     <p className="text-xs text-[var(--muted)] font-mono-data mt-1">
-                      Symbol: <strong className="text-[var(--ink)]">{party.official_symbol_name}</strong> · Est. {party.founded_year}
+                      Symbol: <strong className="text-[var(--ink)]">{party.official_symbol_name}</strong> &middot; Est. {party.founded_year}
                     </p>
                     <p className="text-[11px] text-[var(--muted)] font-mono-data mt-1 flex items-center gap-1">
                       <MapPin className="w-3 h-3 text-[var(--accent-amber)] shrink-0" />
@@ -155,10 +160,10 @@ export default function PartiesDirectoryPage() {
                   <div className="bg-[var(--subtle)] p-3 rounded-lg border border-[var(--border)] font-mono-data text-xs flex items-center justify-between">
                     <span className="text-[var(--muted)] flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5" />
-                      Audited Leaders:
+                      Verified Representatives:
                     </span>
                     <span className="font-bold text-[var(--ink)] tabular-nums">
-                      {party.politician_count} Indexed
+                      {party.politician_count.toLocaleString('en-IN')} Indexed
                     </span>
                   </div>
                 </div>

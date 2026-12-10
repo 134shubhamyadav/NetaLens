@@ -167,8 +167,8 @@ export const LiveCivicFeed: React.FC<LiveCivicFeedProps> = ({ onSelectPolitician
               <span>Entity Aliases</span>
               <Layers className="w-3.5 h-3.5 text-[var(--accent-amber)]" />
             </div>
-            <span className="text-xl font-serif-civic font-bold text-[var(--ink)]">
-              {pipelineInfo?.total_aliases_indexed ?? stats.totalPoliticians * 4 + 48} Indexed
+            <span className="text-xl font-serif-civic font-bold text-[var(--ink)] tabular-nums">
+              {(pipelineInfo?.total_aliases_indexed ?? stats.totalPoliticians * 4 + 48).toLocaleString('en-IN')} Indexed
             </span>
             <span className="text-[10px] font-mono-data text-[var(--muted)] block mt-1">
               Multilingual All-India Scripts
@@ -180,8 +180,8 @@ export const LiveCivicFeed: React.FC<LiveCivicFeedProps> = ({ onSelectPolitician
               <span>Leaders Tracked</span>
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />
             </div>
-            <span className="text-xl font-serif-civic font-bold text-[var(--accent-emerald)]">
-              {pipelineInfo?.total_politicians_tracked ?? stats.totalPoliticians} Profiles
+            <span className="text-xl font-serif-civic font-bold text-[var(--accent-emerald)] tabular-nums">
+              {(pipelineInfo?.total_politicians_tracked ?? stats.totalPoliticians).toLocaleString('en-IN')} Profiles
             </span>
             <span className="text-[10px] font-mono-data text-[var(--muted)] block mt-1">
               Validated against Form 26
@@ -302,7 +302,7 @@ export const LiveCivicFeed: React.FC<LiveCivicFeedProps> = ({ onSelectPolitician
                 </h3>
               </div>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-                Test the Indian entity-resolution engine across {stats.totalPoliticians} leaders. Strips honorifics (Shri, Smt, Dr, Thiru, CM), resolves vernacular names, and blocks ambiguous surnames.
+                Test the Indian entity-resolution engine across {stats.totalPoliticians.toLocaleString('en-IN')} leaders. Strips honorifics (Shri, Smt, Dr, Thiru, CM), resolves vernacular names, and blocks ambiguous surnames.
               </p>
 
               <form onSubmit={handleTestResolution} className="space-y-2.5">

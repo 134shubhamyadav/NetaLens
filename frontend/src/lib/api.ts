@@ -15,6 +15,21 @@ export async function fetchHealth() {
   }
 }
 
+export async function fetchNationalRepresentativesSummary(tier?: string) {
+  try {
+    const params = new URLSearchParams();
+    if (tier && tier !== 'ALL') params.append('tier', tier);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE_URL}/representatives/summary${query}`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchStates(region?: string, type?: string, q?: string) {
   try {
     const params = new URLSearchParams();

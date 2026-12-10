@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
@@ -14,8 +14,22 @@ import { ShieldCheck, Users, ArrowUpRight, MapPin } from 'lucide-react';
 export default function PartyProfilePage() {
   const params = useParams();
   const slug = (params?.slug as string) || '';
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 36;
 
   const party = getPartyBySlug(slug);
+
+  const associatedPoliticians = useMemo(
+    () => (party ? getPoliticiansForParty(party) : []),
+    [party]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(associatedPoliticians.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPoliticians = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return associatedPoliticians.slice(start, start + PAGE_SIZE);
+  }, [associatedPoliticians, safePage]);
 
   if (!party) {
     return (
@@ -38,7 +52,6 @@ export default function PartyProfilePage() {
     );
   }
 
-  const associatedPoliticians = getPoliticiansForParty(party);
   const partyColor = party.color_hex || '#4B5563';
 
   return (
@@ -57,12 +70,13 @@ export default function PartyProfilePage() {
         <section className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div
-                className="w-16 h-16 rounded-xl flex items-center justify-center border shadow-sm shrink-0"
-                style={{ backgroundColor: `${partyColor}15`, borderColor: `${partyColor}30` }}
-              >
-                <PartySymbol partyAbbreviation={party.abbreviation} size={28} />
-              </div>
+              <PartySymbol
+                partyAbbreviation={party.abbreviation}
+                partySlug={party.slug}
+                partyName={party.name}
+                size={64}
+                withFrame
+              />
 
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +113,7 @@ export default function PartyProfilePage() {
                 Registry Roster
               </span>
               <div className="text-xl font-bold text-[var(--ink)] tabular-nums">
-                {associatedPoliticians.length} Audited Leaders
+                {associatedPoliticians.length.toLocaleString('en-IN')} Verified Leaders
               </div>
               <span className="text-[10px] text-[var(--accent-emerald)] flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" />
@@ -126,87 +140,126 @@ export default function PartyProfilePage() {
 
         {/* Associated Representatives */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-[var(--accent-amber)]" />
               <h2 className="text-xl font-bold font-serif-civic text-[var(--ink)]">
-                Associated Elected Representatives ({associatedPoliticians.length})
+                Associated Elected Representatives (
+                {associatedPoliticians.length.toLocaleString('en-IN')})
               </h2>
             </div>
-            <span className="text-xs font-mono-data text-[var(--muted)]">
-              Sworn Form 26 Profiles
-            </span>
+            <Link
+              href={`/politicians?party=${encodeURIComponent(party.abbreviation)}`}
+              className="text-xs font-mono-data font-semibold text-[var(--gov-navy)] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Filter in Full Directory</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          {associatedPoliticians.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {associatedPoliticians.map(p => (
-                <article
-                  key={p.id}
-                  className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-xs hover:border-[var(--border-strong)] transition-linear-fast flex flex-col justify-between"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/politicians/${p.slug}`}
-                          className="font-bold text-base font-serif-civic text-[var(--ink)] hover:text-[var(--accent-amber)] transition-linear-fast block"
-                        >
-                          {p.fullName}
-                        </Link>
-                        <p className="text-xs text-[var(--muted)] font-serif-civic">
-                          {p.vernacularName}
-                        </p>
-                        <p className="text-xs font-mono-data text-[var(--ink-secondary)] mt-1">
-                          {p.constituencyName} ({p.constituencyType})
-                        </p>
-                        <p className="text-[10px] font-mono-data text-[var(--muted)]">
-                          {p.districtName ? `${p.districtName}, ` : ''}
-                          {p.stateName}
-                        </p>
+          {paginatedPoliticians.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {paginatedPoliticians.map(p => (
+                  <article
+                    key={p.id}
+                    className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-xs hover:border-[var(--border-strong)] transition-linear-fast flex flex-col justify-between"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/politicians/${p.slug}`}
+                            className="font-bold text-base font-serif-civic text-[var(--ink)] hover:text-[var(--accent-amber)] transition-linear-fast block"
+                          >
+                            {p.fullName}
+                          </Link>
+                          <p className="text-xs text-[var(--muted)] font-serif-civic">
+                            {p.vernacularName}
+                          </p>
+                          <p className="text-xs font-mono-data text-[var(--ink-secondary)] mt-1">
+                            {p.constituencyName} ({p.constituencyType})
+                          </p>
+                          <p className="text-[10px] font-mono-data text-[var(--muted)]">
+                            {p.districtName ? `${p.districtName}, ` : ''}
+                            {p.stateName}
+                          </p>
+                        </div>
+
+                        <PoliticianAvatar
+                          fullName={p.fullName}
+                          slug={p.slug}
+                          imageUrl={p.photoUrl}
+                          partyColorHex={p.partyColorHex}
+                          size="sm"
+                        />
                       </div>
 
-                      <PoliticianAvatar
-                        fullName={p.fullName}
-                        slug={p.slug}
-                        imageUrl={p.photoUrl}
-                        partyColorHex={p.partyColorHex}
-                        size="sm"
-                      />
+                      <div className="text-xs font-mono-data bg-[var(--subtle)] p-2 rounded-lg border border-[var(--border)] text-[var(--muted)] line-clamp-2">
+                        {p.currentDesignation}
+                      </div>
+
+                      <dl className="grid grid-cols-2 gap-2 text-xs font-mono-data pt-2 border-t border-[var(--border)]">
+                        <div>
+                          <dt className="text-[10px] text-[var(--muted)] uppercase">Assets</dt>
+                          <dd className="font-bold text-[var(--ink)] tabular-nums">
+                            {p.finances.totalAssets.state === 'NOT_REPORTED_BY_SOURCE'
+                              ? 'ECI Form 26'
+                              : p.finances.totalAssets.formattedDisplay.split('(')[0]}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] text-[var(--muted)] uppercase">Cases</dt>
+                          <dd className="font-bold text-[var(--ink)] tabular-nums">
+                            {p.legal.totalCases.state === 'NOT_REPORTED_BY_SOURCE'
+                              ? 'See Affidavit'
+                              : p.legal.totalCases.formattedDisplay.split('(')[0]}
+                          </dd>
+                        </div>
+                      </dl>
                     </div>
 
-                    <div className="text-xs font-mono-data bg-[var(--subtle)] p-2 rounded-lg border border-[var(--border)] text-[var(--muted)] line-clamp-2">
-                      {p.currentDesignation}
+                    <div className="pt-3 mt-3 border-t border-[var(--border)] flex justify-end">
+                      <Link
+                        href={`/politicians/${p.slug}`}
+                        className="text-xs font-semibold text-[var(--ink)] hover:text-[var(--accent-amber)] inline-flex items-center gap-1 font-mono-data transition-linear-fast"
+                      >
+                        <span>View Dossier</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
+                  </article>
+                ))}
+              </div>
 
-                    <dl className="grid grid-cols-2 gap-2 text-xs font-mono-data pt-2 border-t border-[var(--border)]">
-                      <div>
-                        <dt className="text-[10px] text-[var(--muted)] uppercase">Assets</dt>
-                        <dd className="font-bold text-[var(--ink)] tabular-nums">
-                          {p.finances.totalAssets.formattedDisplay.split('(')[0]}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] text-[var(--muted)] uppercase">Cases</dt>
-                        <dd className="font-bold text-[var(--ink)] tabular-nums">
-                          {p.legal.totalCases.formattedDisplay.split('(')[0]}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <div className="pt-3 mt-3 border-t border-[var(--border)] flex justify-end">
-                    <Link
-                      href={`/politicians/${p.slug}`}
-                      className="text-xs font-semibold text-[var(--ink)] hover:text-[var(--accent-amber)] inline-flex items-center gap-1 font-mono-data transition-linear-fast"
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 text-xs font-mono-data">
+                  <span className="text-[var(--muted)] tabular-nums">
+                    Page <strong className="text-[var(--ink)]">{safePage}</strong> of{' '}
+                    <strong className="text-[var(--ink)]">{totalPages}</strong> &middot;{' '}
+                    {associatedPoliticians.length.toLocaleString('en-IN')} representatives
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--subtle)] text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border)] cursor-pointer"
                     >
-                      <span>View Dossier</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      className="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--gov-navy)] text-white disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 cursor-pointer"
+                    >
+                      Next
+                    </button>
                   </div>
-                </article>
-              ))}
-            </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="p-8 bg-[var(--card)] border border-[var(--border)] rounded-xl text-center text-xs font-mono-data text-[var(--muted)]">
               Party organization metadata is verified against ECI records. Individual representative filings are updated continuously.

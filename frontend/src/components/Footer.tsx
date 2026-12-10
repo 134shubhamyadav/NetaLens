@@ -1,145 +1,165 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
-import { ExternalLink, ShieldCheck, Scale } from 'lucide-react';
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { AshokaWheelEmblem } from './MotionPrimitives';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[var(--card)] text-[var(--ink-secondary)] border-t border-[var(--border)] pt-16 pb-12 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        
-        {/* Supreme Court Judicial Citation Banner */}
-        <div className="bg-[var(--subtle)] rounded-lg p-6 border border-[var(--border)] max-w-3xl shadow-xs">
-          <div className="flex items-center gap-2 mb-2 text-[var(--accent-amber)]">
-            <Scale className="w-4 h-4" />
-            <span className="text-[11px] font-mono-data uppercase tracking-wider font-semibold">
-              Constitutional Foundation
-            </span>
+    <footer className="bg-[var(--card)] text-[var(--ink-secondary)] border-t border-[var(--border)] mt-8">
+      <div className="gov-tricolor-bar" aria-hidden="true" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
+        {/* Constitutional Precedent Pull Quote (Clean Top/Bottom Hairlines, No Thick Left Bar) */}
+        <div className="py-4 border-y border-[var(--border)] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div className="lg:col-span-3 space-y-0.5">
+            <p className="text-xs font-semibold text-[var(--gov-navy)] tracking-wide">
+              Constitutional Mandate
+            </p>
+            <p className="text-xs text-[var(--muted)] font-mono-data">
+              Article 19(1)(a) &middot; Supreme Court of India
+            </p>
           </div>
-          <blockquote className="text-sm text-[var(--ink)] font-serif-civic italic leading-relaxed">
-            &ldquo;The voter has a fundamental right under Article 19(1)(a) to know the antecedents, assets, liabilities, educational qualifications and criminal convictions of candidates contesting elections.&rdquo;
-          </blockquote>
-          <p className="text-xs text-[var(--muted)] font-mono-data tracking-wide pt-2">
-            — Supreme Court of India (Union of India v. Association for Democratic Reforms, 2002)
-          </p>
+          <div className="lg:col-span-9 space-y-1.5">
+            <blockquote className="text-sm sm:text-base text-[var(--ink)] font-serif-civic italic leading-relaxed">
+              &ldquo;The voter has a fundamental right under Article 19(1)(a) to know the antecedents, assets, liabilities, educational qualifications and criminal convictions of candidates contesting elections.&rdquo;
+            </blockquote>
+            <p className="text-xs text-[var(--muted)]">
+              Union of India v. Association for Democratic Reforms (2002) &middot; Public Accountability Standard
+            </p>
+          </div>
         </div>
 
-        {/* Footer Main Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pt-4 text-xs font-mono-data">
-          
-          {/* Brand Info with Official Logo */}
-          <div className="space-y-3 md:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <div className="relative w-7 h-7 rounded-md overflow-hidden bg-stone-900 border border-[var(--border)] shrink-0">
-                <Image src="/logo.png" alt="NetaLens Logo" width={28} height={28} className="object-contain" />
-              </div>
-              <span className="font-bold text-base text-[var(--ink)] font-serif-civic">
-                NetaLens (नेता लेंस)
+        {/* 4-Column Government Portal Directory */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 text-sm">
+          {/* Identity Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="flex items-center gap-2.5 text-[var(--ink)]">
+              <AshokaWheelEmblem size={24} className="text-[var(--gov-navy)] shrink-0" />
+              <span className="font-bold text-lg font-serif-civic">
+                NetaLens
               </span>
-              <span className="text-[11px] text-[var(--muted)] font-mono-data hidden sm:inline">
-                Civic Intelligence Directory
+              <span className="text-xs text-[var(--muted)] font-serif-civic">
+                नेता लेंस
               </span>
             </div>
 
-            <p className="text-xs text-[var(--ink-secondary)] leading-relaxed font-sans max-w-sm">
-              Converting street-level political posters into authenticated public records. Sourced directly from sworn Election Commission of India affidavits, MyNeta archives, and PRS parliamentary attendance records.
+            <p className="text-sm text-[var(--ink-secondary)] leading-relaxed max-w-sm">
+              An independent, non-partisan All-India civic registry providing direct access to sworn Election Commission of India Form 26 affidavits, Digital Sansad parliamentary records, and verified local-body data across 28 States and 8 Union Territories.
             </p>
 
-            <p className="text-[11px] text-[var(--muted)]">
-              All-India Coverage: 28 States, 8 Union Territories, 780+ Districts, Major Cities &amp; Constituencies
+            <p className="text-xs text-[var(--muted)] font-mono-data">
+              Zero-Winner Rule &middot; Zero Voter Tracking &middot; Open Public Citations
             </p>
           </div>
 
-          {/* Sourced Authorities */}
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--ink)] uppercase tracking-wider text-[11px]">
-              Authoritative Sources
-            </p>
-            <ul className="space-y-1.5 text-[var(--ink-secondary)]">
+          {/* Citizen Portal Sections */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="text-xs font-semibold text-[var(--ink)] tracking-wide">
+              Citizen Services
+            </h3>
+            <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
               <li>
-                <a
-                  href="https://affidavit.eci.gov.in/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-[var(--ink)] transition-linear-fast inline-flex items-center gap-1"
-                >
-                  <span>ECI Affidavits Portal</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-[var(--muted)]" />
-                </a>
+                <Link href="/politicians" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Representatives Directory
+                </Link>
               </li>
               <li>
-                <a
-                  href="https://myneta.info/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-[var(--ink)] transition-linear-fast inline-flex items-center gap-1"
-                >
-                  <span>ADR / MyNeta Archive</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-[var(--muted)]" />
-                </a>
+                <Link href="/constituencies" className="hover:text-[var(--gov-navy)] transition-colors">
+                  States, UTs &amp; Districts
+                </Link>
               </li>
               <li>
-                <a
-                  href="https://prsindia.org/mptrack"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-[var(--ink)] transition-linear-fast inline-flex items-center gap-1"
-                >
-                  <span>PRS Legislative Research</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-[var(--muted)]" />
-                </a>
+                <Link href="/urban-local-bodies" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Nagarsevaks &amp; ULB Wards
+                </Link>
               </li>
               <li>
-                <a
-                  href="https://sansad.in/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-[var(--ink)] transition-linear-fast inline-flex items-center gap-1"
-                >
-                  <span>Digital Sansad Portal</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-[var(--muted)]" />
-                </a>
+                <Link href="/parties" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Recognized Parties
+                </Link>
+              </li>
+              <li>
+                <Link href="/compare" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Side-by-Side Comparison
+                </Link>
+              </li>
+              <li>
+                <Link href="/scanner" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Campaign Poster Scanner
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Standards */}
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--ink)] uppercase tracking-wider text-[11px]">
-              Institutional Rules
-            </p>
-            <ul className="space-y-1.5 text-[var(--muted)]">
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[var(--accent-emerald)]"></span>
-                <span>Article 19(1)(a) Compliance</span>
+          {/* Legislative & Governance Archive */}
+          <div className="lg:col-span-3 space-y-3">
+            <h3 className="text-xs font-semibold text-[var(--ink)] tracking-wide">
+              Civic Archives &amp; Standards
+            </h3>
+            <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
+              <li>
+                <Link href="/news" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Parliament &amp; Assembly Debates
+                </Link>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[var(--accent-emerald)]"></span>
-                <span>Six-State Data Integrity Model</span>
+              <li>
+                <Link href="/activity" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Verified Activity Wire
+                </Link>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[var(--accent-emerald)]"></span>
-                <span>The Zero-Winner Rule</span>
+              <li>
+                <Link href="/methodology" className="hover:text-[var(--gov-navy)] transition-colors">
+                  Methodology &amp; Data Integrity
+                </Link>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[var(--accent-emerald)]"></span>
-                <span>Strict Ephemeral In-Memory OCR</span>
+              <li>
+                <Link href="/about" className="hover:text-[var(--gov-navy)] transition-colors">
+                  About NetaLens Registry
+                </Link>
               </li>
             </ul>
           </div>
 
+          {/* Official Government Portals */}
+          <div className="lg:col-span-3 space-y-3">
+            <h3 className="text-xs font-semibold text-[var(--ink)] tracking-wide">
+              Primary Official Portals
+            </h3>
+            <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
+              {[
+                { label: 'Election Commission of India (ECI)', url: 'https://www.eci.gov.in/' },
+                { label: 'ECI Affidavit Portal (Form 26)', url: 'https://affidavit.eci.gov.in/' },
+                { label: 'Digital Sansad (Parliament of India)', url: 'https://sansad.in/' },
+                { label: 'eGramSwaraj (Panchayati Raj)', url: 'https://egramswaraj.gov.in/' },
+                { label: 'PRS Legislative Research', url: 'https://prsindia.org/mptrack' }
+              ].map(src => (
+                <li key={src.url}>
+                  <a
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[var(--gov-navy)] transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <span>{src.label}</span>
+                    <ExternalLink className="w-3 h-3 text-[var(--muted)] shrink-0" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        {/* Bottom Strip */}
-        <div className="pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono-data text-[var(--muted)]">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />
-            NetaLens · Non-Partisan Civic Transparency Utility
+        {/* Quiet Institutional Colophon */}
+        <div className="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[var(--muted)]">
+          <span>
+            NetaLens Public Civic Registry &middot; Non-Partisan Transparency Utility for Indian Voters
           </span>
-          <span>Zero voter telemetry collected or monetized</span>
+          <span className="font-mono-data">
+            Sourced from ECI, Digital Sansad, State Legislatures &amp; MoPR
+          </span>
         </div>
-
       </div>
     </footer>
   );

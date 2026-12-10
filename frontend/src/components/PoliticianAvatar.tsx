@@ -1,27 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import verifiedLeaderPhotosRaw from '@/data/verifiedLeaderPhotos.json';
 
-const KNOWN_LOCAL_PORTRAIT_SLUGS = new Set([
-  'aaditya-thackeray',
-  'ajit-pawar',
-  'amit-shah',
-  'arvind-sawant',
-  'devendra-fadnavis',
-  'eknath-shinde',
-  'narendra-modi',
-  'nitin-gadkari',
-  'piyush-goyal',
-  'rahul-gandhi',
-  'rahul-shewale',
-  'ravindra-waikar',
-  'sanjay-dina-patil',
-  'supriya-sule',
-  'ujjwal-nikam',
-  'varsha-gaikwad',
-  'yamini-jadhav',
-  'zeeshan-siddique'
-]);
+const VERIFIED_LEADER_PHOTOS = verifiedLeaderPhotosRaw as Record<string, string>;
 
 interface PoliticianAvatarProps {
   fullName: string;
@@ -54,38 +36,19 @@ export const PoliticianAvatar: React.FC<PoliticianAvatarProps> = ({
   };
 
   const getSlugFromName = (name: string): string => {
-    const n = name.toLowerCase();
-    if (n.includes('modi')) return 'narendra-modi';
-    if (n.includes('amit') && n.includes('shah')) return 'amit-shah';
-    if (n.includes('gadkari')) return 'nitin-gadkari';
-    if (n.includes('goyal')) return 'piyush-goyal';
-    if (n.includes('rahul') && n.includes('gandhi')) return 'rahul-gandhi';
-    if (n.includes('shinde')) return 'eknath-shinde';
-    if (n.includes('fadnavis')) return 'devendra-fadnavis';
-    if (n.includes('ajit') && n.includes('pawar')) return 'ajit-pawar';
-    if (n.includes('sule')) return 'supriya-sule';
-    if (n.includes('sawant') && n.includes('arvind')) return 'arvind-sawant';
-    if (n.includes('gaikwad')) return 'varsha-gaikwad';
-    if (n.includes('aaditya')) return 'aaditya-thackeray';
-    if (n.includes('zeeshan')) return 'zeeshan-siddique';
-    if (n.includes('nikam')) return 'ujjwal-nikam';
-    if (n.includes('yamini')) return 'yamini-jadhav';
-    if (n.includes('waikar')) return 'ravindra-waikar';
-    if (n.includes('shewale')) return 'rahul-shewale';
-    if (n.includes('sanjay') && n.includes('patil')) return 'sanjay-dina-patil';
-    return name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
   };
 
-  const resolvedSlug = slug || getSlugFromName(fullName);
-  const hasKnownLocalPhoto = KNOWN_LOCAL_PORTRAIT_SLUGS.has(resolvedSlug);
+  const resolvedSlug = (slug || getSlugFromName(fullName)).toLowerCase();
+  const mappedPhoto = VERIFIED_LEADER_PHOTOS[resolvedSlug];
 
-  // Only load local portrait URLs that actually exist on disk (avoids 404 console errors)
+  // Priority: 1. Verified local or Wikimedia photo in manifest, 2. Explicit non-broken imageUrl
   const candidateUrl =
-    imageUrl && (!imageUrl.startsWith('/images/politicians/') || hasKnownLocalPhoto)
-      ? imageUrl
-      : hasKnownLocalPhoto
-        ? `/images/politicians/${resolvedSlug}.jpg`
-        : '';
+    mappedPhoto ||
+    (imageUrl && !imageUrl.startsWith('/images/politicians/') ? imageUrl : '');
 
   if (candidateUrl && !imageError) {
     return (
@@ -94,7 +57,8 @@ export const PoliticianAvatar: React.FC<PoliticianAvatarProps> = ({
       >
         <img
           src={candidateUrl}
-          alt={`Portrait of ${fullName}`}
+          alt={`Official portrait of ${fullName}`}
+          referrerPolicy="no-referrer"
           onError={() => setImageError(true)}
           className="w-full h-full object-cover object-top"
           loading="lazy"
@@ -111,10 +75,10 @@ export const PoliticianAvatar: React.FC<PoliticianAvatarProps> = ({
 
   return (
     <div
-      className={`relative rounded-lg overflow-hidden border shrink-0 flex items-center justify-center select-none font-bold font-serif-civic tracking-tight ${sizeClasses[size]} ${className}`}
+      className={`relative rounded-lg overflow-hidden border shrink-0 flex items-center justify-center select-none font-bold tracking-tight ${sizeClasses[size]} ${className}`}
       style={{
-        backgroundColor: `${partyColorHex}22`,
-        borderColor: `${partyColorHex}55`,
+        backgroundColor: `${partyColorHex}18`,
+        borderColor: `${partyColorHex}44`,
         color: partyColorHex
       }}
       title={fullName}

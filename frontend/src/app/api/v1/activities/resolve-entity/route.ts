@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ALL_POLITICIANS } from '@/data/allIndiaRegistry';
+import { ALL_POLITICIANS, getPoliticianBySlug } from '@/data/allIndiaRegistry';
 
 const HONORIFIC_REGEX =
   /\b(shri|smt|shrimati|dr|prof|adv|hon|hon'ble|honble|pm|cm|dy\s*cm|deputy\s*cm|minister|union\s*minister|mp|mla|mlc|neta|saheb|ji|thiru|selvi|kumari|sardar|choudhary|chowdhury)\b\.?/gi;
@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
   // 1. Direct alias table check
   const aliasSlug = KNOWN_ALIASES[rawLower] || KNOWN_ALIASES[normalized];
   if (aliasSlug) {
-    const target = ALL_POLITICIANS.find(p => p.slug === aliasSlug);
+    const target = getPoliticianBySlug(aliasSlug);
     if (target) {
       return NextResponse.json({
         resolved: true,
@@ -239,4 +239,21 @@ export async function GET(request: NextRequest) {
     reasoning: `Resolved "${rawName}" → ${bestMatch.fullName} (${bestMatch.partyAbbreviation}, ${bestMatch.constituencyName}, ${bestMatch.stateName}) after stripping honorifics and cross-checking ECI canonical names.`,
     match_reason: `Resolved "${rawName}" → ${bestMatch.fullName} (${bestMatch.partyAbbreviation}, ${bestMatch.constituencyName}, ${bestMatch.stateName}) after stripping honorifics and cross-checking ECI canonical names.`
   });
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json().catch(() => ({}));
+    const rawName = (body.name || body.text || '').toString().trim();
+    const party = (body.party || '').toString().trim();
+    const constituency = (body.constituency || '').toString().trim();
+    const url = new URL(request.url);
+    url.searchParams.set('name', rawName);
+    if (party) url.searchParams.set('party', party);
+    if (constituency) url.searchParams.set('constituency', constituency);
+    const proxyReq = new NextRequest(url.toString(), { method: 'GET' });
+    return GET(proxyReq);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
+  }
 }

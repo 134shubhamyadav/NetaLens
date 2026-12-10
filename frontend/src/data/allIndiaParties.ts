@@ -486,6 +486,34 @@ export const ALL_INDIA_PARTIES: PoliticalPartyRecord[] = [
     leadership: 'Ardent Miller Basaiawmoit, Ricky Andrew J. Syngkon'
   },
   {
+    id: 'tvk',
+    slug: 'tvk',
+    name: 'Tamilaga Vettri Kazhagam',
+    abbreviation: 'TVK',
+    eci_recognized_status: 'STATE_PARTY',
+    official_symbol_name: 'Twin Elephants & Vaagai Flower Flag',
+    color_hex: '#991B1B',
+    founded_year: 2024,
+    headquarters: 'Panaiyur, Chennai, Tamil Nadu',
+    primary_states: ['Tamil Nadu', 'Puducherry'],
+    ideology: 'Secular social justice, anti-corruption governance, Tamil cultural federalism.',
+    leadership: 'C. Joseph Vijay'
+  },
+  {
+    id: 'rpia',
+    slug: 'rpia',
+    name: 'Republican Party of India (Athawale)',
+    abbreviation: 'RPI(A)',
+    eci_recognized_status: 'STATE_PARTY',
+    official_symbol_name: 'Helicopter / Blue Flag',
+    color_hex: '#1E40AF',
+    founded_year: 1999,
+    headquarters: 'Mumbai, Maharashtra',
+    primary_states: ['Maharashtra', 'Nagaland', 'Manipur'],
+    ideology: 'Ambedkarite social justice, constitutional equality, NDA coalition partner.',
+    leadership: 'Ramdas Bandu Athawale'
+  },
+  {
     id: 'ind',
     slug: 'ind',
     name: 'Independent Representatives',
@@ -497,7 +525,7 @@ export const ALL_INDIA_PARTIES: PoliticalPartyRecord[] = [
     headquarters: 'Non-Affiliated Constituency Office',
     primary_states: ['All India'],
     ideology: 'Independent citizen-backed representation outside party whip structures.',
-    leadership: 'Non-Partisan Elected MPs & MLAs'
+    leadership: 'Non-Partisan Elected MPs, MLAs, Councillors & Sarpanchs'
   }
 ];
 
@@ -509,6 +537,8 @@ export function getPartyColorByAbbreviation(abbr: string): string {
   if (found) return found.color_hex;
   if (norm.includes('BJP')) return '#EA580C';
   if (norm.includes('INC')) return '#2563EB';
+  if (norm.includes('TVK')) return '#991B1B';
+  if (norm.includes('RPI')) return '#1E40AF';
   if (norm.includes('SSUBT')) return '#E11D48';
   if (norm.includes('SHS')) return '#F97316';
   if (norm.includes('NCP')) return '#0284C7';

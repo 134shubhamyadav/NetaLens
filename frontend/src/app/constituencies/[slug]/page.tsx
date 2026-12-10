@@ -20,19 +20,47 @@ export default function ConstituencyDetailPage() {
   const slug = (params?.slug as string) || '';
 
   const constituency = getConstituencyBySlug(slug);
-  const cleanName = slug
-    ? slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-    : 'Constituency';
 
-  const seatName = constituency?.name || cleanName;
-  const stateName = constituency?.stateName || 'India';
-  const districtName = constituency?.districtName || seatName;
-  const stateObj = constituency?.stateName
+  if (!constituency) {
+    return (
+      <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+        <Header />
+        <main className="flex-1 max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
+          <h1 className="text-2xl font-serif-civic font-bold text-[var(--ink)]">
+            Constituency Not Found in Delimited Registry
+          </h1>
+          <p className="text-sm text-[var(--ink-secondary)]">
+            No Parliamentary constituency, Assembly seat, Council seat, or Municipal Ward matched &ldquo;{slug}&rdquo;.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs font-mono-data">
+            <Link
+              href="/constituencies"
+              className="px-4 py-2 rounded-md bg-[var(--gov-navy)] text-white font-semibold"
+            >
+              Browse States &amp; Constituencies
+            </Link>
+            <Link
+              href="/politicians"
+              className="px-4 py-2 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--ink)]"
+            >
+              Open Representatives Directory
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const seatName = constituency.name;
+  const stateName = constituency.stateName || 'India';
+  const districtName = constituency.districtName || seatName;
+  const stateObj = constituency.stateName
     ? findStateByNameOrSlug(constituency.stateName)
     : undefined;
 
-  const directLeaders = constituency ? getPoliticiansForConstituency(constituency) : [];
-  const stateLeaders = constituency?.stateName
+  const directLeaders = getPoliticiansForConstituency(constituency);
+  const stateLeaders = constituency.stateName
     ? getPoliticiansByState(constituency.stateName).filter(
         p => !directLeaders.some(d => d.slug === p.slug)
       )

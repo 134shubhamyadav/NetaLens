@@ -15,12 +15,23 @@ export type LegislativeChamber =
   | 'LOK_SABHA'
   | 'RAJYA_SABHA'
   | 'STATE_VIDHAN_SABHA'
-  | 'MAHARASHTRA_VIDHAN_SABHA';
+  | 'MAHARASHTRA_VIDHAN_SABHA'
+  | 'VIDHAN_PARISHAD'
+  | 'MUNICIPAL_CORPORATION'
+  | 'GRAM_PANCHAYAT';
+
+export type RepresentativeCategory =
+  | 'LOK_SABHA_MP'
+  | 'RAJYA_SABHA_MP'
+  | 'MLA'
+  | 'MLC'
+  | 'NAGARSEVAK'
+  | 'PANCHAYAT_REP';
 
 export type GovernanceTier = 
   | 'TIER_1_NATIONAL'             // Higher Officials: Prime Minister, Union Cabinet Ministers, Opposition Leaders
   | 'TIER_2_STATE_REGIONAL'        // Medium Level: Chief Ministers, State Ministers, Members of Parliament (MPs)
-  | 'TIER_3_LOCAL_GRASSROOTS'     // Lower Level: Members of Legislative Assembly (MLAs), Municipal Corporators
+  | 'TIER_3_LOCAL_GRASSROOTS'     // Lower Level: Members of Legislative Assembly (MLAs), MLCs, Municipal Corporators, Panchayat Reps
   | 'TIER_3_LOCAL_CIVIC';         // Alias for Local & Civic Assembly representatives
 
 export interface TraceableMetric<T = string | number> {
@@ -110,8 +121,15 @@ export interface PoliticianProfile {
   partySymbolName: string;
   partyColorHex: string;
   constituencyName: string;
-  constituencyType: 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha';
+  constituencyType:
+    | 'Lok Sabha'
+    | 'Vidhan Sabha'
+    | 'Rajya Sabha'
+    | 'Vidhan Parishad'
+    | 'Municipal Body'
+    | 'Gram Panchayat';
   constituencyNumber: number;
+  representativeCategory?: RepresentativeCategory;
   stateName?: string;
   districtName?: string;
   cityOrPlace?: string;
@@ -137,7 +155,13 @@ export interface ConstituencySummary {
   id?: string;
   slug?: string;
   name: string;
-  type: 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha';
+  type:
+    | 'Lok Sabha'
+    | 'Vidhan Sabha'
+    | 'Rajya Sabha'
+    | 'Vidhan Parishad'
+    | 'Municipal Body'
+    | 'Gram Panchayat';
   seatNumber?: number;
   stateName?: string;
   districtName?: string;

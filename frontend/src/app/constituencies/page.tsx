@@ -9,8 +9,10 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PoliticianAvatar } from '@/components/PoliticianAvatar';
 import {
   ALL_INDIA_CONSTITUENCIES,
+  ALL_INDIA_DISTRICTS_789,
   ALL_POLITICIANS,
   ALL_STATES_UTS,
+  buildDistrictCounterForState,
   getAllIndiaStats,
   getPoliticiansByState,
   slugifyName
@@ -19,6 +21,7 @@ import {
   MapPin,
   ArrowUpRight,
   Search,
+  X,
   Landmark,
   Users,
   Building2,
@@ -34,8 +37,22 @@ function ConstituenciesExplorerInner() {
   const [activeMode, setActiveMode] = useState<'states' | 'seats'>('states');
   const [selectedRegion, setSelectedRegion] = useState<string>('ALL');
   const [selectedStateName, setSelectedStateName] = useState<string>(initialStateParam);
-  const [chamberFilter, setChamberFilter] = useState<'ALL' | 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha'>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [chamberFilter, setChamberFilter] = useState<
+    'ALL' | 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha' | 'Vidhan Parishad' | 'Municipal Body' | 'Gram Panchayat'
+  >('ALL');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
+  const [seatsPage, setSeatsPage] = useState(1);
+  const SEATS_PAGE_SIZE = 48;
+
+  const stateLeaderCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of ALL_POLITICIANS) {
+      const key = (p.stateName || '').toLowerCase();
+      if (key) counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, []);
 
   useEffect(() => {
     const st = searchParams.get('state');
@@ -46,6 +63,7 @@ function ConstituenciesExplorerInner() {
   }, [searchParams]);
 
   const filteredStates = useMemo(() => {
+    const q = appliedSearchQuery.toLowerCase().trim();
     return ALL_STATES_UTS.filter(s => {
       if (selectedRegion === 'UT' && s.type !== 'Union Territory') return false;
       if (
@@ -55,8 +73,7 @@ function ConstituenciesExplorerInner() {
       ) {
         return false;
       }
-      if (searchQuery.trim() !== '') {
-        const q = searchQuery.toLowerCase().trim();
+      if (q !== '') {
         return (
           s.name.toLowerCase().includes(q) ||
           s.nativeName.toLowerCase().includes(q) ||
@@ -74,7 +91,7 @@ function ConstituenciesExplorerInner() {
       }
       return true;
     });
-  }, [selectedRegion, searchQuery]);
+  }, [selectedRegion, appliedSearchQuery]);
 
   const focusedState = useMemo(() => {
     if (selectedStateName === 'ALL') return null;
@@ -83,7 +100,13 @@ function ConstituenciesExplorerInner() {
     );
   }, [selectedStateName]);
 
+  const focusedDistrictCounter = useMemo(() => {
+    if (!focusedState) return null;
+    return buildDistrictCounterForState(focusedState.name);
+  }, [focusedState]);
+
   const filteredSeats = useMemo(() => {
+    const q = appliedSearchQuery.toLowerCase().trim();
     return ALL_INDIA_CONSTITUENCIES.filter(c => {
       if (
         selectedStateName !== 'ALL' &&
@@ -92,8 +115,7 @@ function ConstituenciesExplorerInner() {
         return false;
       }
       if (chamberFilter !== 'ALL' && c.type !== chamberFilter) return false;
-      if (searchQuery.trim() !== '') {
-        const q = searchQuery.toLowerCase().trim();
+      if (q !== '') {
         return (
           c.name.toLowerCase().includes(q) ||
           (c.stateName || '').toLowerCase().includes(q) ||
@@ -105,40 +127,51 @@ function ConstituenciesExplorerInner() {
       }
       return true;
     });
-  }, [selectedStateName, chamberFilter, searchQuery]);
+  }, [selectedStateName, chamberFilter, appliedSearchQuery]);
+
+  useEffect(() => {
+    setSeatsPage(1);
+  }, [selectedStateName, chamberFilter, appliedSearchQuery, activeMode]);
+
+  const totalSeatPages = Math.max(1, Math.ceil(filteredSeats.length / SEATS_PAGE_SIZE));
+  const safeSeatsPage = Math.min(seatsPage, totalSeatPages);
+  const paginatedSeats = useMemo(() => {
+    const start = (safeSeatsPage - 1) * SEATS_PAGE_SIZE;
+    return filteredSeats.slice(start, start + SEATS_PAGE_SIZE);
+  }, [filteredSeats, safeSeatsPage]);
 
   return (
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
-        <Breadcrumbs items={[{ label: 'All-India States, Districts, Places & Constituencies' }]} />
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6 animate-gov-fade-up"
+      >
+        <Breadcrumbs items={[{ label: 'States, Districts & Constituencies' }]} />
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-emerald)] animate-pulse"></span>
-              <p className="text-[11px] font-mono-data uppercase tracking-wider text-[var(--muted)]">
-                Delimitation Commission &amp; Complete Indian Geography Directory
-              </p>
-            </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--gov-navy)]">
+              Delimitation Commission &amp; Indian Geography Registry
+            </p>
             <h1 className="text-3xl sm:text-4xl font-serif-civic font-bold text-[var(--ink)] tracking-tight">
               All 28 States, 8 UTs, Districts &amp; Constituencies
             </h1>
-            <p className="text-sm text-[var(--ink-secondary)] max-w-3xl mt-1 leading-relaxed">
+            <p className="text-sm text-[var(--ink-secondary)] max-w-3xl leading-relaxed">
               Drill down from any Indian State or Union Territory into its {stats.totalDistrictsAllIndia}+ administrative districts, {stats.indexedPlacesCount}+ major cities, towns &amp; localities, {stats.totalConstituenciesIndexed} indexed seats, and elected representatives.
             </p>
           </div>
 
           {/* Mode Toggle */}
-          <div className="flex items-center gap-1.5 self-start lg:self-end bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] font-mono-data text-xs shrink-0">
+          <div className="flex items-center gap-1.5 self-start lg:self-end bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] text-xs shrink-0">
             <button
               onClick={() => setActiveMode('states')}
-              className={`px-3 py-1.5 rounded transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 font-medium ${
                 activeMode === 'states'
-                  ? 'bg-[var(--ink)] text-[var(--canvas)] font-bold shadow-xs'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  ? 'bg-[var(--gov-navy)] text-white font-semibold shadow-2xs'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -146,10 +179,10 @@ function ConstituenciesExplorerInner() {
             </button>
             <button
               onClick={() => setActiveMode('seats')}
-              className={`px-3 py-1.5 rounded transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 font-medium ${
                 activeMode === 'seats'
-                  ? 'bg-[var(--ink)] text-[var(--canvas)] font-bold shadow-xs'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  ? 'bg-[var(--gov-navy)] text-white font-semibold shadow-2xs'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -161,16 +194,56 @@ function ConstituenciesExplorerInner() {
         {/* Search & Filter Control Bar */}
         <div className="bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] shadow-xs space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs font-mono-data">
-            <div className="relative md:col-span-5">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-              <input
-                type="text"
-                placeholder="Search any state, UT, district, city, town, locality, or seat..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs font-mono-data bg-[var(--subtle)] border border-[var(--border)] rounded-lg text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-hidden"
-              />
-            </div>
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                const trimmed = searchInput.trim();
+                setSearchInput(trimmed);
+                setAppliedSearchQuery(trimmed);
+                setSeatsPage(1);
+              }}
+              className="md:col-span-5 flex items-stretch gap-1.5"
+            >
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search any state, UT, district, city, town, locality, or seat..."
+                  value={searchInput}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setSearchInput(val);
+                    if (val.trim() === '' && appliedSearchQuery !== '') {
+                      setAppliedSearchQuery('');
+                      setSeatsPage(1);
+                    }
+                  }}
+                  className="w-full pl-9 pr-8 py-2 text-xs font-mono-data bg-[var(--subtle)] border border-[var(--border)] rounded-lg text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-hidden focus:bg-[var(--card)] focus:border-[var(--gov-navy)]"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput('');
+                      setAppliedSearchQuery('');
+                      setSeatsPage(1);
+                    }}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                aria-label="Search constituencies and states"
+                className="px-3.5 py-2 rounded-lg bg-[var(--gov-navy)] hover:bg-[var(--gov-navy-hover)] active:scale-[0.98] text-white text-xs font-sans font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-linear-fast"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Search</span>
+              </button>
+            </form>
 
             <div className="md:col-span-4">
               <select
@@ -194,15 +267,25 @@ function ConstituenciesExplorerInner() {
                   value={chamberFilter}
                   onChange={e =>
                     setChamberFilter(
-                      e.target.value as 'ALL' | 'Lok Sabha' | 'Vidhan Sabha' | 'Rajya Sabha'
+                      e.target.value as
+                        | 'ALL'
+                        | 'Lok Sabha'
+                        | 'Vidhan Sabha'
+                        | 'Rajya Sabha'
+                        | 'Vidhan Parishad'
+                        | 'Municipal Body'
+                        | 'Gram Panchayat'
                     )
                   }
                   className="w-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] text-xs rounded-lg p-2 font-mono-data"
                 >
-                  <option value="ALL">All Chambers</option>
+                  <option value="ALL">All Chambers &amp; Bodies</option>
                   <option value="Lok Sabha">Lok Sabha (Parliament)</option>
-                  <option value="Vidhan Sabha">Vidhan Sabha (Assembly)</option>
                   <option value="Rajya Sabha">Rajya Sabha (Upper House)</option>
+                  <option value="Vidhan Sabha">Vidhan Sabha (Assembly)</option>
+                  <option value="Vidhan Parishad">Vidhan Parishad (Legislative Council)</option>
+                  <option value="Municipal Body">Municipal Body (Urban Local Body)</option>
+                  <option value="Gram Panchayat">Gram Panchayat (Rural PRI)</option>
                 </select>
               </div>
             ) : (
@@ -314,16 +397,32 @@ function ConstituenciesExplorerInner() {
             {/* Leaders in this State/UT */}
             {(() => {
               const stateLeaders = getPoliticiansByState(focusedState.name);
+              const previewLeaders = stateLeaders.slice(0, 24);
               return (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-serif-civic font-bold text-[var(--ink)] flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[var(--accent-amber)]" />
-                    <span>
-                      Verified Elected Leaders in {focusedState.name} ({stateLeaders.length})
-                    </span>
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-serif-civic font-bold text-[var(--ink)] flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[var(--accent-amber)]" />
+                      <span>
+                        Verified Elected Leaders in {focusedState.name} (
+                        {stateLeaders.length.toLocaleString('en-IN')})
+                      </span>
+                    </h3>
+                    {stateLeaders.length > 24 && (
+                      <Link
+                        href={`/politicians?state=${encodeURIComponent(focusedState.name)}`}
+                        className="text-xs font-mono-data font-semibold text-[var(--gov-navy)] hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>
+                          Browse all {stateLeaders.length.toLocaleString('en-IN')} leaders in{' '}
+                          {focusedState.name}
+                        </span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {stateLeaders.map(pol => (
+                    {previewLeaders.map(pol => (
                       <Link
                         key={pol.slug}
                         href={`/politicians/${pol.slug}`}
@@ -342,7 +441,8 @@ function ConstituenciesExplorerInner() {
                               {pol.fullName}
                             </div>
                             <div className="text-[10px] font-mono-data text-[var(--muted)] truncate">
-                              {pol.partyAbbreviation} · {pol.constituencyName} ({pol.districtName})
+                              {pol.partyAbbreviation} · {pol.constituencyName}
+                              {pol.districtName ? ` (${pol.districtName})` : ''}
                             </div>
                           </div>
                         </div>
@@ -354,85 +454,150 @@ function ConstituenciesExplorerInner() {
               );
             })()}
 
-            {/* Districts, Cities, Places & Constituencies Grid */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-serif-civic font-bold text-[var(--ink)] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[var(--accent-emerald)]" />
-                <span>
-                  Indexed Districts, Cities, Towns, Places &amp; Constituencies in {focusedState.name}
-                </span>
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {focusedState.districts.map(dist => (
-                  <div
-                    key={dist.name}
-                    className="p-4 bg-[var(--subtle)] border border-[var(--border)] rounded-xl space-y-2.5 text-xs font-mono-data"
-                  >
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
-                      <div>
-                        <h4 className="text-sm font-serif-civic font-bold text-[var(--ink)]">
-                          {dist.name} District
-                        </h4>
-                        <span className="text-[10px] text-[var(--muted)]">
-                          HQ: {dist.headquarters}
-                        </span>
-                      </div>
-                      <Link
-                        href={`/politicians?state=${encodeURIComponent(focusedState.name)}&district=${encodeURIComponent(dist.name)}`}
-                        className="text-[10px] text-[var(--accent-amber)] font-semibold hover:underline"
-                      >
-                        Leaders →
-                      </Link>
-                    </div>
+            {/* Complete Official Districts Directory (Detailed Highlights + All Remaining Official Districts) */}
+            {(() => {
+              const detailedNames = new Set(
+                focusedState.districts.map(d => d.name.toLowerCase())
+              );
+              const allOfficialStateDistricts = ALL_INDIA_DISTRICTS_789.filter(
+                d => d.s.toLowerCase() === focusedState.name.toLowerCase()
+              );
+              const remainingOfficialDistricts = allOfficialStateDistricts.filter(
+                d => !detailedNames.has(d.d.toLowerCase())
+              );
+              const countForDistrict = (districtLabel: string) =>
+                focusedDistrictCounter ? focusedDistrictCounter(districtLabel) : 0;
 
-                    <div>
-                      <span className="text-[10px] uppercase text-[var(--muted)] block mb-1">
-                        Major Cities, Towns &amp; Places:
+              return (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-serif-civic font-bold text-[var(--ink)] flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-[var(--accent-emerald)]" />
+                      <span>
+                        All {Math.max(allOfficialStateDistricts.length, focusedState.districts.length)}{' '}
+                        Official Districts, Cities &amp; Constituencies in {focusedState.name}
                       </span>
-                      <div className="flex flex-wrap gap-1">
-                        {dist.majorCitiesAndPlaces.map(place => (
-                          <span
-                            key={place}
-                            className="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--ink-secondary)]"
-                          >
-                            {place}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                    </h3>
+                    <Link
+                      href="/urban-local-bodies"
+                      className="text-xs font-mono-data text-[var(--gov-navy)] font-semibold hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Municipal Wards &amp; ULB Explorer</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      <div>
-                        <span className="text-[10px] uppercase text-[var(--muted)] block mb-1">
-                          Lok Sabha Seats:
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {dist.lokSabhaSeats.map(ls => (
-                            <Link
-                              key={ls}
-                              href={`/constituencies/${slugifyName(ls)}`}
-                              className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[10px] text-[var(--ink)] hover:border-[var(--accent-amber)]"
-                            >
-                              {ls}
-                            </Link>
-                          ))}
+                  {/* Detailed District Profiles */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {focusedState.districts.map(dist => (
+                      <div
+                        key={dist.name}
+                        className="p-4 bg-[var(--subtle)] border border-[var(--border)] rounded-xl space-y-2.5 text-xs font-mono-data"
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+                          <div>
+                            <h4 className="text-sm font-serif-civic font-bold text-[var(--ink)]">
+                              {dist.name} District
+                            </h4>
+                            <span className="text-[10px] text-[var(--muted)]">
+                              HQ: {dist.headquarters}
+                            </span>
+                          </div>
+                          <Link
+                            href={`/politicians?state=${encodeURIComponent(focusedState.name)}&district=${encodeURIComponent(dist.name)}`}
+                            className="text-[10px] text-[var(--accent-amber)] font-semibold hover:underline"
+                          >
+                            {(() => {
+                              const cnt = countForDistrict(dist.name);
+                              return `Leaders (${cnt > 0 ? cnt.toLocaleString('en-IN') : 'Browse'}) →`;
+                            })()}
+                          </Link>
                         </div>
-                      </div>
-                      {dist.assemblySeatsSample.length > 0 && (
+
                         <div>
                           <span className="text-[10px] uppercase text-[var(--muted)] block mb-1">
-                            Assembly / Civic Seats:
+                            Major Cities, Towns &amp; Places:
                           </span>
-                          <p className="text-[10px] text-[var(--ink-secondary)] leading-relaxed">
-                            {dist.assemblySeatsSample.join(' · ')}
-                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {dist.majorCitiesAndPlaces.map(place => (
+                              <span
+                                key={place}
+                                className="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--ink-secondary)]"
+                              >
+                                {place}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      )}
-                    </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                          <div>
+                            <span className="text-[10px] uppercase text-[var(--muted)] block mb-1">
+                              Lok Sabha Seats:
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {dist.lokSabhaSeats.map(ls => (
+                                <Link
+                                  key={ls}
+                                  href={`/constituencies/${slugifyName(ls)}`}
+                                  className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[10px] text-[var(--ink)] hover:border-[var(--accent-amber)]"
+                                >
+                                  {ls}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                          {dist.assemblySeatsSample.length > 0 && (
+                            <div>
+                              <span className="text-[10px] uppercase text-[var(--muted)] block mb-1">
+                                Assembly / Civic Seats:
+                              </span>
+                              <p className="text-[10px] text-[var(--ink-secondary)] leading-relaxed">
+                                {dist.assemblySeatsSample.join(' · ')}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  {/* All Remaining Official Administrative Districts in This State */}
+                  {remainingOfficialDistricts.length > 0 && (
+                    <div className="space-y-2.5 pt-2">
+                      <p className="text-[11px] font-mono-data uppercase text-[var(--muted)]">
+                        Additional Official Administrative Districts in {focusedState.name} (
+                        {remainingOfficialDistricts.length})
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                        {remainingOfficialDistricts.map(d => {
+                          const cnt = countForDistrict(d.d);
+                          return (
+                            <Link
+                              key={`${d.s}-${d.d}`}
+                              href={`/politicians?state=${encodeURIComponent(focusedState.name)}&district=${encodeURIComponent(d.d)}`}
+                              className="p-3 bg-[var(--subtle)] hover:border-[var(--gov-navy)] border border-[var(--border)] rounded-lg flex items-center justify-between gap-2 transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <div className="font-serif-civic font-bold text-xs text-[var(--ink)] truncate">
+                                  {d.d}
+                                </div>
+                                <div className="text-[10px] font-mono-data text-[var(--muted)] truncate">
+                                  HQ: {d.hq}
+                                </div>
+                              </div>
+                              <span className="text-[10px] font-mono-data font-semibold text-[var(--gov-navy)] shrink-0">
+                                {cnt > 0 ? `${cnt} Reps` : 'View →'}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
         )}
 
@@ -440,9 +605,7 @@ function ConstituenciesExplorerInner() {
         {activeMode === 'states' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredStates.map(state => {
-              const stateLeaders = ALL_POLITICIANS.filter(
-                p => (p.stateName || '').toLowerCase() === state.name.toLowerCase()
-              );
+              const stateLeaderCount = stateLeaderCounts[state.name.toLowerCase()] || 0;
               const isSelected = focusedState?.code === state.code;
               return (
                 <article
@@ -484,8 +647,8 @@ function ConstituenciesExplorerInner() {
                         <span className="text-[9px] text-[var(--muted)]">Assembly</span>
                       </div>
                       <div>
-                        <span className="font-bold text-[var(--accent-emerald)] block">
-                          {stateLeaders.length}
+                        <span className="font-bold text-[var(--accent-emerald)] block tabular-nums">
+                          {stateLeaderCount.toLocaleString('en-IN')}
                         </span>
                         <span className="text-[9px] text-[var(--muted)]">Leaders</span>
                       </div>
@@ -515,9 +678,9 @@ function ConstituenciesExplorerInner() {
                     </button>
                     <Link
                       href={`/politicians?state=${encodeURIComponent(state.name)}`}
-                      className="text-[11px] text-[var(--muted)] hover:text-[var(--ink)]"
+                      className="text-[11px] text-[var(--muted)] hover:text-[var(--ink)] tabular-nums"
                     >
-                      {stateLeaders.length} Leaders
+                      {stateLeaderCount.toLocaleString('en-IN')} Leaders
                     </Link>
                   </div>
                 </article>
@@ -527,13 +690,28 @@ function ConstituenciesExplorerInner() {
         ) : (
           /* VIEW B: ALL INDEXED CONSTITUENCIES GRID */
           <div className="space-y-4">
-            <div className="text-xs font-mono-data text-[var(--muted)]">
-              Showing <strong className="text-[var(--ink)]">{filteredSeats.length}</strong>{' '}
-              delimited constituencies across India
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-data text-[var(--muted)]">
+              <span>
+                Showing{' '}
+                <strong className="text-[var(--ink)] tabular-nums">
+                  {filteredSeats.length === 0 ? 0 : (safeSeatsPage - 1) * SEATS_PAGE_SIZE + 1}–
+                  {Math.min(safeSeatsPage * SEATS_PAGE_SIZE, filteredSeats.length)}
+                </strong>{' '}
+                of{' '}
+                <strong className="text-[var(--ink)] tabular-nums">
+                  {filteredSeats.length.toLocaleString('en-IN')}
+                </strong>{' '}
+                delimited constituencies across India
+              </span>
+              {totalSeatPages > 1 && (
+                <span className="tabular-nums">
+                  Page {safeSeatsPage} of {totalSeatPages}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredSeats.map(seat => (
+              {paginatedSeats.map(seat => (
                 <article
                   key={seat.slug || seat.name}
                   className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-xs hover:border-[var(--border-strong)] transition-linear-fast flex flex-col justify-between group"
@@ -594,6 +772,39 @@ function ConstituenciesExplorerInner() {
                 </article>
               ))}
             </div>
+
+            {totalSeatPages > 1 && (
+              <div className="flex items-center justify-between bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 text-xs font-mono-data">
+                <span className="text-[var(--muted)] tabular-nums">
+                  Page <strong className="text-[var(--ink)]">{safeSeatsPage}</strong> of{' '}
+                  <strong className="text-[var(--ink)]">{totalSeatPages}</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeSeatsPage <= 1}
+                    onClick={() => {
+                      setSeatsPage(p => Math.max(1, p - 1));
+                      window.scrollTo({ top: 180, behavior: 'smooth' });
+                    }}
+                    className="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--subtle)] text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border)] cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeSeatsPage >= totalSeatPages}
+                    onClick={() => {
+                      setSeatsPage(p => Math.min(totalSeatPages, p + 1));
+                      window.scrollTo({ top: 180, behavior: 'smooth' });
+                    }}
+                    className="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--gov-navy)] text-white disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

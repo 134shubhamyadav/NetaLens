@@ -5,30 +5,31 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { getAllIndiaStats, NATIONAL_REPRESENTATIVES_2026 } from '@/data/allIndiaRegistry';
 import { ShieldCheck, Scale, Eye, HeartHandshake, Compass, ArrowUpRight } from 'lucide-react';
 
 export default function AboutPage() {
+  const stats = getAllIndiaStats();
   return (
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
 
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10">
-        
+      <main
+        id="main-content"
+        className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10 animate-gov-fade-up"
+      >
         {/* Breadcrumb */}
         <Breadcrumbs items={[{ label: 'About NetaLens' }]} />
 
         {/* Hero */}
-        <div className="space-y-3 pb-6 border-b border-[var(--border)]">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] animate-pulse"></span>
-            <p className="text-[11px] font-mono-data uppercase tracking-wider text-[var(--muted)]">
-              Civic Technology Initiative
-            </p>
-          </div>
+        <div className="space-y-2.5 pb-6 border-b border-[var(--border)]">
+          <p className="text-xs font-semibold text-[var(--gov-navy)]">
+            Independent Civic Transparency Portal
+          </p>
           <h1 className="text-3xl sm:text-4xl font-serif-civic font-bold text-[var(--ink)] tracking-tight">
             About NetaLens (नेता लेंस)
           </h1>
-          <p className="text-base text-[var(--ink-secondary)] leading-relaxed font-sans">
+          <p className="text-base text-[var(--ink-secondary)] leading-relaxed">
             Transforming Indian street-level political banners and campaign hoardings into authenticated public report cards grounded in sworn Election Commission affidavits and parliamentary attendance logs.
           </p>
         </div>
@@ -101,6 +102,38 @@ export default function AboutPage() {
           </div>
         </section>
 
+        {/* National Representative Scale Context */}
+        <section className="bg-[var(--card)] p-6 sm:p-8 rounded-2xl border border-[var(--border)] shadow-xs space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-xl font-serif-civic font-bold text-[var(--ink)]">
+              The Scale of Indian Representative Democracy (2026 Data)
+            </h2>
+            <p className="text-xs text-[var(--ink-secondary)] font-sans leading-relaxed">
+              Across India&apos;s Union Parliament, State and UT Legislatures, Urban Local Bodies, and three-tier Panchayati Raj Institutions, consolidated 2026 figures span an indicative combined total of{' '}
+              <strong className="text-[var(--ink)] tabular-nums">
+                {NATIONAL_REPRESENTATIVES_2026.formattedGrandTotal}
+              </strong>{' '}
+              political representative positions &mdash; from 543 Lok Sabha MPs and 233 elected Rajya Sabha MPs to 4,123 MLAs, 426 sanctioned MLC seats, 98,220 urban ward positions (Nagarsevaks), and 24,04,000 approx. Panchayat representatives (excluding overlapping executive offices such as Prime Minister, Chief Ministers, Ministers, Mayors, and Panchayat Presidents to avoid double counting).
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-mono-data pt-1">
+            <Link
+              href="/#national-representatives"
+              className="text-[var(--accent-amber)] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Inspect Complete 2026 Category Breakdown</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              href="/methodology"
+              className="text-[var(--ink)] hover:text-[var(--accent-amber)] inline-flex items-center gap-1"
+            >
+              <span>Read Counting Caveats &amp; Methodology</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </section>
+
         {/* Direct Action Hub */}
         <div className="bg-[var(--subtle)] p-6 rounded-2xl border border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 font-mono-data text-xs">
           <div>
@@ -108,12 +141,12 @@ export default function AboutPage() {
               Explore Monitored Public Records
             </h3>
             <p className="text-[var(--muted)] mt-0.5">
-              Access 16 verified profiles across Union, State, and Local tiers
+              Access {stats.totalPoliticians.toLocaleString('en-IN')} verified dossiers across all {stats.totalStates} States, {stats.totalUTs} Union Territories &amp; {stats.totalDistrictsAllIndia}+ districts
             </p>
           </div>
           <Link
             href="/politicians"
-            className="px-4 py-2 bg-[var(--ink)] text-[var(--canvas)] rounded-lg font-semibold inline-flex items-center gap-1.5 transition-linear-fast shadow-xs"
+            className="px-4 py-2 bg-[var(--ink)] text-[var(--canvas)] rounded-lg font-semibold inline-flex items-center gap-1.5 transition-linear-fast shadow-xs shrink-0"
           >
             <span>Open Directory</span>
             <ArrowUpRight className="w-3.5 h-3.5" />

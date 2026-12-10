@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
@@ -9,16 +9,20 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PartySymbol } from '@/components/PartySymbol';
 import { PoliticianAvatar } from '@/components/PoliticianAvatar';
 import { GroqContextExplainer } from '@/components/GroqContextExplainer';
-import { ALL_POLITICIANS } from '@/data/allIndiaRegistry';
-import { Scale, ArrowLeftRight, ArrowUpRight } from 'lucide-react';
+import {
+  ALL_POLITICIANS,
+  DEEP_AUDITED_POLITICIANS,
+  getPoliticianBySlug
+} from '@/data/allIndiaRegistry';
+import { Scale, ArrowLeftRight, ArrowUpRight, Search } from 'lucide-react';
 
 function CompareContent() {
   const searchParams = useSearchParams();
   const c1Param = searchParams?.get('c1');
   const c2Param = searchParams?.get('c2');
 
-  const sortedPoliticians = useMemo(() => {
-    return [...ALL_POLITICIANS].sort((a, b) => {
+  const defaultFeatured = useMemo(() => {
+    return [...DEEP_AUDITED_POLITICIANS].sort((a, b) => {
       const s = (a.stateName || '').localeCompare(b.stateName || '');
       if (s !== 0) return s;
       return a.fullName.localeCompare(b.fullName);
@@ -26,20 +30,73 @@ function CompareContent() {
   }, []);
 
   const defaultC1 =
-    ALL_POLITICIANS.find(p => p.slug === c1Param || p.id === c1Param)?.slug || 'narendra-modi';
+    (c1Param ? getPoliticianBySlug(c1Param)?.slug : undefined) || 'narendra-modi';
   const defaultC2 =
-    ALL_POLITICIANS.find(p => p.slug === c2Param || p.id === c2Param)?.slug ||
+    (c2Param ? getPoliticianBySlug(c2Param)?.slug : undefined) ||
     (defaultC1 === 'rahul-gandhi' ? 'narendra-modi' : 'rahul-gandhi');
 
   const [candidate1Slug, setCandidate1Slug] = useState<string>(defaultC1);
   const [candidate2Slug, setCandidate2Slug] = useState<string>(defaultC2);
+  const [searchA, setSearchA] = useState('');
+  const [searchB, setSearchB] = useState('');
 
-  const candidate1 =
-    ALL_POLITICIANS.find(p => p.slug === candidate1Slug || p.id === candidate1Slug) ||
-    ALL_POLITICIANS[0];
-  const candidate2 =
-    ALL_POLITICIANS.find(p => p.slug === candidate2Slug || p.id === candidate2Slug) ||
-    ALL_POLITICIANS[1];
+  useEffect(() => {
+    const resolved1 = c1Param ? getPoliticianBySlug(c1Param)?.slug : undefined;
+    const resolved2 = c2Param ? getPoliticianBySlug(c2Param)?.slug : undefined;
+    if (resolved1) {
+      setCandidate1Slug(resolved1);
+      if (!resolved2 && resolved1 === candidate2Slug) {
+        setCandidate2Slug(resolved1 === 'rahul-gandhi' ? 'narendra-modi' : 'rahul-gandhi');
+      }
+    }
+    if (resolved2) {
+      setCandidate2Slug(resolved2);
+    }
+  }, [c1Param, c2Param]);
+
+  const candidate1 = getPoliticianBySlug(candidate1Slug) || ALL_POLITICIANS[0];
+  const candidate2 = getPoliticianBySlug(candidate2Slug) || ALL_POLITICIANS[1];
+
+  const matchInfoA = useMemo(() => {
+    const q = searchA.trim().toLowerCase();
+    const matched = q
+      ? ALL_POLITICIANS.filter(
+          p =>
+            p.fullName.toLowerCase().includes(q) ||
+            p.constituencyName.toLowerCase().includes(q) ||
+            (p.stateName || '').toLowerCase().includes(q) ||
+            (p.districtName || '').toLowerCase().includes(q) ||
+            p.partyAbbreviation.toLowerCase().includes(q)
+        )
+      : defaultFeatured;
+    const sliced = matched.slice(0, 80);
+    const options = sliced.some(p => p.slug === candidate1.slug)
+      ? sliced
+      : [candidate1, ...sliced];
+    return { options, matchCount: matched.length, isSearching: Boolean(q) };
+  }, [searchA, defaultFeatured, candidate1]);
+
+  const matchInfoB = useMemo(() => {
+    const q = searchB.trim().toLowerCase();
+    const matched = q
+      ? ALL_POLITICIANS.filter(
+          p =>
+            p.fullName.toLowerCase().includes(q) ||
+            p.constituencyName.toLowerCase().includes(q) ||
+            (p.stateName || '').toLowerCase().includes(q) ||
+            (p.districtName || '').toLowerCase().includes(q) ||
+            p.partyAbbreviation.toLowerCase().includes(q)
+        )
+      : defaultFeatured;
+    const sliced = matched.slice(0, 80);
+    const options = sliced.some(p => p.slug === candidate2.slug)
+      ? sliced
+      : [candidate2, ...sliced];
+    return { options, matchCount: matched.length, isSearching: Boolean(q) };
+  }, [searchB, defaultFeatured, candidate2]);
+
+  const optionsA = matchInfoA.options;
+  const optionsB = matchInfoB.options;
 
   const handleSwap = () => {
     setCandidate1Slug(candidate2.slug);
@@ -64,22 +121,22 @@ function CompareContent() {
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
-        <Breadcrumbs items={[{ label: 'All-India Candidate Comparison Engine' }]} />
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6 animate-gov-fade-up"
+      >
+        <Breadcrumbs items={[{ label: 'Candidate Comparison Ledger' }]} />
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-amber)] animate-pulse"></span>
-              <p className="text-[11px] font-mono-data uppercase tracking-wider text-[var(--muted)]">
-                Objective Sworn Ledger · Compare Any Two Leaders Across India
-              </p>
-            </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--gov-navy)]">
+              Objective Sworn Ledger &middot; Zero-Winner Comparison Standard
+            </p>
             <h1 className="text-3xl sm:text-4xl font-serif-civic font-bold text-[var(--ink)] tracking-tight">
-              Candidate Comparison Engine
+              Candidate Comparison Ledger
             </h1>
-            <p className="text-sm text-[var(--ink-secondary)] max-w-2xl mt-1 leading-relaxed">
-              Side-by-side comparison across all {ALL_POLITICIANS.length} verified elected leaders from all 28 States and 8 Union Territories.
+            <p className="text-sm text-[var(--ink-secondary)] max-w-2xl leading-relaxed">
+              Side-by-side comparison across all {ALL_POLITICIANS.length.toLocaleString('en-IN')} verified elected representatives (543 Lok Sabha MPs, 233 Rajya Sabha MPs, 4,123 MLAs, 426 MLCs &amp; local civic leaders) from all 28 States and 8 Union Territories.
             </p>
           </div>
 
@@ -87,7 +144,7 @@ function CompareContent() {
             contextType="comparison"
             candidate1Slug={candidate1.slug}
             candidate2Slug={candidate2.slug}
-            buttonLabel="Explain Differences with AI"
+            buttonLabel="Explain Differences"
           />
         </div>
 
@@ -104,21 +161,38 @@ function CompareContent() {
 
         {/* Candidate Selector Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-          <div className="sm:col-span-5 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] shadow-xs">
-            <label className="block text-[11px] font-mono-data uppercase text-[var(--muted)] mb-1.5">
-              Leader A ({sortedPoliticians.length} Available)
+          <div className="sm:col-span-5 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] shadow-xs space-y-2">
+            <label className="block text-[11px] font-mono-data uppercase text-[var(--muted)]">
+              Leader A ({ALL_POLITICIANS.length.toLocaleString('en-IN')} Searchable)
             </label>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                type="text"
+                value={searchA}
+                onChange={e => setSearchA(e.target.value)}
+                placeholder={`Filter all ${ALL_POLITICIANS.length.toLocaleString('en-IN')} MPs, MLAs, MLCs & Nagarsevaks...`}
+                className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)] text-xs rounded-lg font-mono-data placeholder:text-[var(--muted)] focus:outline-hidden focus:border-[var(--border-active)]"
+              />
+            </div>
             <select
               value={candidate1.slug}
               onChange={e => setCandidate1Slug(e.target.value)}
               className="w-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] text-xs rounded-lg p-2 font-mono-data focus:outline-hidden"
             >
-              {sortedPoliticians.map(p => (
+              {optionsA.map(p => (
                 <option key={p.slug} value={p.slug} disabled={p.slug === candidate2.slug}>
                   [{p.stateName}] {p.fullName} ({p.partyAbbreviation} · {p.constituencyName})
                 </option>
               ))}
             </select>
+            {matchInfoA.isSearching && (
+              <p className="text-[10px] font-mono-data text-[var(--muted)]">
+                {matchInfoA.matchCount === 0
+                  ? `No leaders matched "${searchA}" — try a state, party, or partial name.`
+                  : `${matchInfoA.matchCount.toLocaleString('en-IN')} matching leaders found (select above).`}
+              </p>
+            )}
           </div>
 
           <div className="sm:col-span-2 flex justify-center">
@@ -131,21 +205,38 @@ function CompareContent() {
             </button>
           </div>
 
-          <div className="sm:col-span-5 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] shadow-xs">
-            <label className="block text-[11px] font-mono-data uppercase text-[var(--muted)] mb-1.5">
-              Leader B ({sortedPoliticians.length} Available)
+          <div className="sm:col-span-5 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] shadow-xs space-y-2">
+            <label className="block text-[11px] font-mono-data uppercase text-[var(--muted)]">
+              Leader B ({ALL_POLITICIANS.length.toLocaleString('en-IN')} Searchable)
             </label>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                type="text"
+                value={searchB}
+                onChange={e => setSearchB(e.target.value)}
+                placeholder={`Filter all ${ALL_POLITICIANS.length.toLocaleString('en-IN')} MPs, MLAs, MLCs & Nagarsevaks...`}
+                className="w-full pl-8 pr-2.5 py-1.5 bg-[var(--canvas)] border border-[var(--border)] text-[var(--ink)] text-xs rounded-lg font-mono-data placeholder:text-[var(--muted)] focus:outline-hidden focus:border-[var(--border-active)]"
+              />
+            </div>
             <select
               value={candidate2.slug}
               onChange={e => setCandidate2Slug(e.target.value)}
               className="w-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] text-xs rounded-lg p-2 font-mono-data focus:outline-hidden"
             >
-              {sortedPoliticians.map(p => (
+              {optionsB.map(p => (
                 <option key={p.slug} value={p.slug} disabled={p.slug === candidate1.slug}>
                   [{p.stateName}] {p.fullName} ({p.partyAbbreviation} · {p.constituencyName})
                 </option>
               ))}
             </select>
+            {matchInfoB.isSearching && (
+              <p className="text-[10px] font-mono-data text-[var(--muted)]">
+                {matchInfoB.matchCount === 0
+                  ? `No leaders matched "${searchB}" — try a state, party, or partial name.`
+                  : `${matchInfoB.matchCount.toLocaleString('en-IN')} matching leaders found (select above).`}
+              </p>
+            )}
           </div>
         </div>
 

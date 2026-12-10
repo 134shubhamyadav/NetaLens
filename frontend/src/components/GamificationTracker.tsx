@@ -33,42 +33,42 @@ export const GamificationTracker: React.FC<GamificationTrackerProps> = ({
   const progressPercent = Math.min(100, Math.round((viewedCount / totalCount) * 100));
 
   return (
-    <div className={`bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-xs ${className}`}>
+    <div className={`bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-2xs ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
         <div className="flex items-center gap-2">
-          <Compass className="w-4 h-4 text-[var(--accent-amber)]" />
-          <h4 className="text-xs font-bold uppercase tracking-wider font-mono-data text-[var(--ink)]">
-            Civic Discovery Progress
+          <Compass className="w-4 h-4 text-[var(--gov-navy)]" />
+          <h4 className="text-xs font-semibold text-[var(--ink)]">
+            Citizen Dossier Review Progress
           </h4>
         </div>
         <div className="flex items-center gap-3 text-xs font-mono-data text-[var(--muted)]">
           <span className="flex items-center gap-1">
-            <Bookmark className="w-3.5 h-3.5 text-[var(--accent-navy)]" />
+            <Bookmark className="w-3.5 h-3.5 text-[var(--gov-navy)]" />
             <span>{bookmarkedCount} Saved</span>
           </span>
-          <span>•</span>
-          <span className="font-semibold text-[var(--ink)]">
-            {viewedCount} / {totalCount} Profiles Audited ({progressPercent}%)
+          <span aria-hidden="true">&middot;</span>
+          <span className="font-semibold text-[var(--ink)] tabular-nums">
+            {viewedCount} / {totalCount} Profiles Inspected ({progressPercent}%)
           </span>
         </div>
       </div>
 
       {/* Progress Bar */}
       <div className="w-full bg-[var(--subtle)] h-2 rounded-full overflow-hidden mt-3 border border-[var(--border)]">
-        <div 
-          className="bg-[var(--accent-amber)] h-full rounded-full transition-all duration-500 ease-out"
-          style={{ width: `${Math.max(6, progressPercent)}%` }}
+        <div
+          className="bg-[var(--gov-navy)] h-full rounded-full transition-all duration-500 ease-out"
+          style={{ width: `${Math.max(4, progressPercent)}%` }}
         />
       </div>
 
-      <div className="flex items-center justify-between pt-2.5 text-[11px] font-mono-data text-[var(--muted)]">
-        <span>Article 19(1)(a) Civic Literacy Milestone</span>
-        <Link 
+      <div className="flex items-center justify-between pt-2.5 text-xs text-[var(--muted)]">
+        <span>Article 19(1)(a) Voter Verification Progress</span>
+        <Link
           href="/politicians"
-          className="text-[var(--ink)] hover:text-[var(--accent-amber)] inline-flex items-center gap-0.5 font-semibold transition-linear-fast"
+          className="text-[var(--gov-navy)] hover:underline inline-flex items-center gap-0.5 font-semibold transition-colors"
         >
           <span>Explore Directory</span>
-          <ChevronRight className="w-3 h-3" />
+          <ChevronRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>

@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { SAMPLE_POSTERS, SAMPLE_POLITICIANS } from '@/data/mumbaiPoliticians';
+import {
+  ALL_POLITICIANS,
+  ALL_POSTERS,
+  DEEP_AUDITED_POLITICIANS,
+  getPoliticianBySlug
+} from '@/data/allIndiaRegistry';
 import { PoliticianProfile } from '@/types/politician';
 import { scanPosterWithBackend } from '@/lib/api';
 import {
@@ -13,6 +18,7 @@ import {
   Upload,
   Camera,
   Sparkles,
+  FileText,
   X
 } from 'lucide-react';
 import { PoliticianAvatar } from './PoliticianAvatar';
@@ -34,21 +40,23 @@ interface LiveScanOutput {
   ocr_tokens?: string[];
   visual_notes?: string;
   matched_politician?: PoliticianProfile | null;
+  candidate_suggestions?: PoliticianProfile[];
 }
 
 export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPolitician }) => {
   const [selectedPosterId, setSelectedPosterId] = useState<string>('poster-1');
   const [simulatedConfidenceMode, setSimulatedConfidenceMode] = useState<'high' | 'uncertain'>('high');
-  const [mode, setMode] = useState<'sample' | 'upload'>('sample');
+  const [mode, setMode] = useState<'sample' | 'upload' | 'text'>('sample');
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [posterTextInput, setPosterTextInput] = useState<string>('');
   const [scanning, setScanning] = useState(false);
   const [scanOutput, setScanOutput] = useState<LiveScanOutput | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const currentPoster = SAMPLE_POSTERS.find(p => p.id === selectedPosterId) || SAMPLE_POSTERS[0];
+  const currentPoster = ALL_POSTERS.find(p => p.id === selectedPosterId) || ALL_POSTERS[0];
   const matchedPolitician =
-    SAMPLE_POLITICIANS.find(p => p.slug === currentPoster.matchedSlug) || SAMPLE_POLITICIANS[0];
+    getPoliticianBySlug(currentPoster.matchedSlug) || ALL_POLITICIANS[0];
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
@@ -73,8 +81,31 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
     }
   };
 
+  const handlePosterTextMatch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleaned = posterTextInput.trim();
+    if (!cleaned) return;
+    setMode('text');
+    setScanning(true);
+    setScanOutput(null);
+
+    try {
+      const fd = new FormData();
+      fd.append('poster_text', cleaned);
+      const res = await scanPosterWithBackend(fd);
+      setScanOutput(res);
+    } catch {
+      setScanOutput({
+        success: false,
+        error: 'Network error while resolving poster text.'
+      });
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const activePolitician =
-    mode === 'upload' && scanOutput?.guardrail_passed && scanOutput.matched_politician
+    (mode === 'upload' || mode === 'text') && scanOutput?.guardrail_passed && scanOutput.matched_politician
       ? scanOutput.matched_politician
       : mode === 'sample'
         ? matchedPolitician
@@ -124,9 +155,25 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
               <span>Upload / Snap Real Poster</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setMode('text');
+                setScanOutput(null);
+              }}
+              className={`px-3.5 py-1.5 rounded text-xs font-mono-data font-bold transition-linear-fast inline-flex items-center gap-1.5 cursor-pointer shadow-xs border ${
+                mode === 'text'
+                  ? 'bg-[var(--gov-navy)] text-white border-[var(--gov-navy)]'
+                  : 'bg-[var(--card)] border-[var(--border)] text-[var(--ink)] hover:bg-[var(--subtle)]'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Match by Poster Text ({ALL_POLITICIANS.length.toLocaleString('en-IN')})</span>
+            </button>
+
             <span className="text-[11px] font-mono-data text-[var(--muted)] px-1">or test samples:</span>
 
-            {SAMPLE_POSTERS.map(poster => (
+            {ALL_POSTERS.map(poster => (
               <button
                 key={poster.id}
                 onClick={() => {
@@ -187,7 +234,58 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
               </span>
             </div>
 
-            {mode === 'upload' ? (
+            {mode === 'text' ? (
+              <div className="mt-4 space-y-4">
+                <form onSubmit={handlePosterTextMatch} className="space-y-3">
+                  <label className="block text-xs font-mono-data text-[var(--ink-secondary)]">
+                    Paste or type text from any street hoarding, ward pamphlet, or banner (name, party, constituency, or ward):
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={posterTextInput}
+                    onChange={e => setPosterTextInput(e.target.value)}
+                    placeholder="e.g. Vote for Supriya Sule NCP Baramati, or Tejasvi Surya BJP Bengaluru South, or Ritu Tawde BMC Mumbai..."
+                    className="w-full p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] text-xs font-mono-data text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-hidden focus:border-[var(--gov-navy)]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={scanning || !posterTextInput.trim()}
+                      className="px-4 py-2 rounded-md bg-[var(--gov-navy)] text-white text-xs font-semibold font-mono-data disabled:opacity-50 cursor-pointer"
+                    >
+                      {scanning ? 'Resolving against 7,276 records...' : 'Resolve Poster Text'}
+                    </button>
+                    {['Narendra Modi Varanasi BJP', 'Supriya Sule Baramati', 'Tejasvi Surya Bengaluru', 'Ritu Tawde Mumbai'].map(
+                      ex => (
+                        <button
+                          key={ex}
+                          type="button"
+                          onClick={() => setPosterTextInput(ex)}
+                          className="px-2 py-1 rounded bg-[var(--subtle)] border border-[var(--border)] text-[10px] font-mono-data text-[var(--ink-secondary)] hover:text-[var(--ink)] cursor-pointer"
+                        >
+                          {ex}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </form>
+
+                {scanOutput?.success && (
+                  <div className="p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] space-y-1.5 text-[11px] font-mono-data">
+                    <div className="flex justify-between">
+                      <span className="text-[var(--muted)]">Resolved Entity:</span>
+                      <span className="font-bold text-[var(--ink)]">{scanOutput.detected_candidate_name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[var(--muted)]">Confidence Score:</span>
+                      <span className="font-bold text-[var(--accent-emerald)]">
+                        {scanOutput.confidence_score}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : mode === 'upload' ? (
               <div className="mt-4 space-y-3">
                 <div className="relative aspect-4/5 rounded-lg bg-[var(--subtle)] border border-dashed border-[var(--border-strong)] overflow-hidden flex items-center justify-center">
                   {previewUrl ? (
@@ -223,7 +321,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                     <div className="absolute inset-0 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center text-white p-4 text-center space-y-2">
                       <div className="w-8 h-8 border-2 border-white/30 border-t-amber-400 rounded-full animate-spin" />
                       <p className="text-xs font-mono-data font-bold">
-                        Running Gemini Multimodal OCR &amp; ECI Match...
+                        Running Multimodal OCR &amp; ECI Match...
                       </p>
                       <p className="text-[10px] font-mono-data text-stone-300">
                         Processed ephemerally in memory · Zero images stored
@@ -322,7 +420,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
 
           {/* Right Column: Matched Report Card (7 cols) */}
           <div className="lg:col-span-7">
-            {mode === 'upload' && scanOutput && !scanOutput.success ? (
+            {(mode === 'upload' || mode === 'text') && scanOutput && !scanOutput.success ? (
               <div className="bg-[var(--card)] border border-rose-500/30 rounded-xl p-6 space-y-3 shadow-xs">
                 <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="w-5 h-5" />
@@ -334,12 +432,12 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold"
+                  className="px-3.5 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold cursor-pointer"
                 >
                   Try Another Poster Photo
                 </button>
               </div>
-            ) : mode === 'upload' && scanOutput && !scanOutput.guardrail_passed ? (
+            ) : (mode === 'upload' || mode === 'text') && scanOutput && !scanOutput.guardrail_passed ? (
               <div className="bg-[var(--card)] border border-amber-500/30 rounded-xl p-6 space-y-4 shadow-xs">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-[var(--accent-amber)]" />
@@ -349,20 +447,58 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                   {scanOutput.visual_notes ||
-                    'No indexed Indian elected representative met our 70% verified identification threshold in this image. NetaLens never guesses or fabricates a candidate match.'}
+                    'No indexed Indian elected representative met our 70% verified identification threshold in this submission. NetaLens never guesses or fabricates a candidate match.'}
                 </p>
+                {scanOutput.candidate_suggestions && scanOutput.candidate_suggestions.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+                    <p className="text-[11px] font-mono-data uppercase text-[var(--muted)]">
+                      Confirm a Verified Representative Directly:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {scanOutput.candidate_suggestions.slice(0, 4).map(pol => (
+                        <div
+                          key={pol.slug}
+                          className="bg-[var(--subtle)] p-3 rounded border border-[var(--border)] flex items-center justify-between text-xs gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-[var(--ink)] font-serif-civic truncate">
+                              {pol.fullName}
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)] font-mono-data truncate">
+                              {pol.partyAbbreviation} · {pol.constituencyName}, {pol.stateName}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onSelectPolitician(pol)}
+                            className="px-2.5 py-1 text-xs font-mono-data bg-[var(--gov-navy)] text-white rounded font-semibold shrink-0 cursor-pointer"
+                          >
+                            Open
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-[var(--border)] flex flex-wrap gap-2">
                   <button
                     type="button"
+                    onClick={() => setMode('text')}
+                    className="px-3 py-1.5 rounded bg-[var(--gov-navy)] text-white font-mono-data text-xs font-semibold cursor-pointer"
+                  >
+                    Match by Poster Text
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold"
+                    className="px-3 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold cursor-pointer"
                   >
                     Upload Clearer Image
                   </button>
                   <button
                     type="button"
                     onClick={() => setMode('sample')}
-                    className="px-3 py-1.5 rounded bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] font-mono-data text-xs"
+                    className="px-3 py-1.5 rounded bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] font-mono-data text-xs cursor-pointer"
                   >
                     Return to Sample Hoardings
                   </button>
@@ -387,7 +523,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                     Potential Matches from ECI Electoral Roll:
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {SAMPLE_POLITICIANS.slice(0, 4).map(pol => (
+                    {DEEP_AUDITED_POLITICIANS.slice(0, 4).map(pol => (
                       <div
                         key={pol.id}
                         className="bg-[var(--subtle)] p-3 rounded border border-[var(--border)] flex items-center justify-between text-xs gap-2"
@@ -405,7 +541,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                             setSimulatedConfidenceMode('high');
                             onSelectPolitician(pol);
                           }}
-                          className="px-2.5 py-1 text-xs font-mono-data bg-[var(--ink)] text-[var(--canvas)] rounded font-semibold transition-linear-fast hover:opacity-90 shrink-0"
+                          className="px-2.5 py-1 text-xs font-mono-data bg-[var(--ink)] text-[var(--canvas)] rounded font-semibold transition-linear-fast hover:opacity-90 shrink-0 cursor-pointer"
                         >
                           Confirm
                         </button>

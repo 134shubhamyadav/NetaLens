@@ -2,20 +2,24 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Camera, Search, Menu, X, Sun, Moon } from 'lucide-react';
+import { Search, Menu, X, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/lib/theme';
 import { QuickSearchModal } from './QuickSearchModal';
+import { AshokaWheelEmblem, ReadingProgressBar } from './MotionPrimitives';
 
 interface HeaderProps {
   onOpenScanner?: () => void;
   onOpenSearch?: () => void;
 }
 
+type FontScale = 'sm' | 'md' | 'lg';
+
 export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [internalSearchOpen, setInternalSearchOpen] = useState(false);
+  const [fontScale, setFontScale] = useState<FontScale>('md');
+  const [isScrolled, setIsScrolled] = useState(false);
   const { resolvedTheme, toggleTheme } = useTheme();
   const pathname = usePathname();
 
@@ -26,6 +30,33 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
       setInternalSearchOpen(true);
     }
   };
+
+  useEffect(() => {
+    const saved = localStorage.getItem('netalens-font-scale') as FontScale | null;
+    if (saved === 'sm' || saved === 'md' || saved === 'lg') {
+      applyFontScale(saved);
+    }
+  }, []);
+
+  const applyFontScale = (scale: FontScale) => {
+    setFontScale(scale);
+    const root = document.documentElement;
+    root.classList.remove('gov-text-sm', 'gov-text-lg');
+    if (scale === 'sm') root.classList.add('gov-text-sm');
+    if (scale === 'lg') root.classList.add('gov-text-lg');
+    try {
+      localStorage.setItem('netalens-font-scale', scale);
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (onOpenSearch) return;
@@ -39,17 +70,26 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onOpenSearch]);
 
-  const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/politicians', label: 'Leaders' },
+  const primaryNavLinks = [
+    { href: '/politicians', label: 'Representatives' },
     { href: '/constituencies', label: 'States & Seats' },
     { href: '/parties', label: 'Parties' },
     { href: '/compare', label: 'Compare' },
-    { href: '/news', label: 'News & Debates' },
-    { href: '/activity', label: 'Activity Feed' },
-    { href: '/scanner', label: 'Scanner' },
-    { href: '/methodology', label: 'Methodology' },
-    { href: '/about', label: 'About' }
+    { href: '/methodology', label: 'Methodology' }
+  ];
+
+  const mobileDrawerLinks = [
+    { href: '/', label: 'Home' },
+    { href: '/politicians', label: 'Representatives Directory' },
+    { href: '/urban-local-bodies', label: 'Nagarsevaks & Urban Local Bodies' },
+    { href: '/constituencies', label: 'States, UTs & Districts' },
+    { href: '/parties', label: 'Political Parties' },
+    { href: '/compare', label: 'Compare Leaders' },
+    { href: '/scanner', label: 'Poster Scanner' },
+    { href: '/news', label: 'Parliament & Debates' },
+    { href: '/activity', label: 'Public Activity Feed' },
+    { href: '/methodology', label: 'Methodology & Standards' },
+    { href: '/about', label: 'About NetaLens' }
   ];
 
   const isActive = (href: string) => {
@@ -59,156 +99,187 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-[var(--card)] border-b border-[var(--border)] transition-linear-fast shadow-2xs">
-        {/* Top Gazette Status Bar */}
-        <div className="bg-stone-950 text-stone-300 text-[10px] sm:text-[11px] py-1 px-4 font-mono-data border-b border-stone-800">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="text-stone-300 font-semibold uppercase tracking-wider">
-                NetaLens All-India Civic Archive
-              </span>
-              <span className="text-stone-700 hidden sm:inline">·</span>
-              <span className="text-stone-300 hidden sm:inline">
-                28 States &amp; 8 Union Territories
-              </span>
-              <span className="text-stone-700">·</span>
-              <span className="text-stone-400">ECI Form 26 &amp; Digital Sansad</span>
-            </div>
-            <div className="hidden md:flex items-center gap-3 text-stone-400 text-[10px]">
-              <span>Article 19(1)(a)</span>
-              <span>·</span>
-              <span>Zero Winner Rule</span>
-              <span>·</span>
-              <span className="text-emerald-400 font-medium">All-India Registry Live</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Navigation Bar */}
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
-          {/* Brand Identity */}
-          <Link href="/" className="flex items-center gap-2.5 focus:outline-hidden group shrink-0">
-            <div className="relative w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center bg-stone-900 border border-[var(--border)] group-hover:scale-105 transition-transform duration-150">
-              <Image
-                src="/logo.png"
-                alt="NetaLens Logo"
-                width={32}
-                height={32}
-                className="object-contain"
-                priority
-              />
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold tracking-tight text-[var(--ink)] font-serif-civic">
-                NetaLens
-              </span>
-              <span className="text-xs text-[var(--muted)] font-serif-civic hidden sm:inline">
-                (नेता लेंस)
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs font-mono-data text-[var(--muted)] overflow-x-auto">
-            {navLinks.map(link => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`px-2 py-1 rounded transition-linear-fast whitespace-nowrap ${
-                  isActive(link.href)
-                    ? 'text-[var(--ink)] font-bold bg-[var(--subtle)] border border-[var(--border)]'
-                    : 'hover:text-[var(--ink)] hover:bg-[var(--subtle)]'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
+      {/* Official GIGW 3.0 Top Tricolor Hairline & Accessibility Ribbon (Non-Sticky for clean mobile budget) */}
+      <div className="gov-tricolor-bar" aria-hidden="true" />
+      <div className="bg-[#0B223F] dark:bg-[#060D1A] text-slate-200 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0 truncate">
+            <span className="font-semibold text-white whitespace-nowrap">
+              Bharat Civic Public Registry
+            </span>
+            <span aria-hidden="true" className="text-slate-500 hidden sm:inline">
+              |
+            </span>
+            <span className="text-slate-300 hidden sm:inline truncate">
+              28 States &amp; 8 Union Territories &middot; ECI Form 26 &amp; Digital Sansad Records
+            </span>
           </div>
 
-          {/* Action Cluster */}
-          <div className="flex items-center gap-2">
-            {/* Global Quick Search Trigger (always available on every page) */}
-            <button
-              onClick={triggerSearch}
-              className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--muted)] bg-[var(--subtle)] border border-[var(--border)] rounded hover:border-[var(--border-strong)] hover:text-[var(--ink)] transition-linear-fast font-mono-data cursor-pointer shadow-2xs"
-              title="Search All-India leaders, states, districts & places (Cmd+K / Ctrl+K)"
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href="#main-content"
+              className="hidden md:inline text-slate-300 hover:text-white transition-colors whitespace-nowrap"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Search India...</span>
-              <kbd className="px-1 text-[10px] bg-[var(--border)] text-[var(--ink-secondary)] rounded font-mono">
-                ⌘K
-              </kbd>
-            </button>
+              Skip to Main Content
+            </a>
 
-            {/* Theme Toggle */}
+            <span aria-hidden="true" className="hidden md:inline text-slate-600">
+              |
+            </span>
+
+            {/* GIGW Text Size Adjuster */}
+            <div
+              className="inline-flex items-center gap-1"
+              role="group"
+              aria-label="Adjust text size"
+            >
+              {(
+                [
+                  { id: 'sm', label: 'A-' },
+                  { id: 'md', label: 'A' },
+                  { id: 'lg', label: 'A+' }
+                ] as const
+              ).map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => applyFontScale(opt.id)}
+                  aria-pressed={fontScale === opt.id}
+                  className={`px-1.5 py-0.5 text-[11px] font-mono-data rounded transition-colors cursor-pointer ${
+                    fontScale === opt.id
+                      ? 'bg-white text-[#0B223F] font-semibold'
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <span aria-hidden="true" className="text-slate-600">
+              |
+            </span>
+
+            {/* Contrast / Theme Switch */}
             <button
+              type="button"
               onClick={toggleTheme}
-              className="p-1.5 text-[var(--muted)] hover:text-[var(--ink)] bg-[var(--subtle)] border border-[var(--border)] hover:border-[var(--border-strong)] rounded transition-linear-fast cursor-pointer shadow-2xs"
-              title={`Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} mode`}
-              aria-label="Toggle visual theme"
+              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+              className="inline-flex items-center gap-1.5 text-[11px] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
               ) : (
-                <Moon className="w-3.5 h-3.5 text-stone-700" />
+                <>
+                  <Moon className="w-3.5 h-3.5 text-slate-300" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
               )}
             </button>
-
-            {/* Primary Action CTA */}
-            <Link
-              href="/scanner"
-              className="px-3 py-1.5 text-xs font-semibold font-mono-data text-white bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white rounded inline-flex items-center gap-1.5 transition-linear-fast cursor-pointer shadow-xs"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Scan Poster</span>
-            </Link>
-
-            {/* Mobile Menu Toggle */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 text-[var(--muted)] hover:text-[var(--ink)] rounded"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
-        </nav>
+        </div>
+      </div>
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-[var(--card)] border-b border-[var(--border)] px-4 py-3 space-y-2 font-mono-data text-xs">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                triggerSearch();
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 text-[var(--muted)] bg-[var(--subtle)] border border-[var(--border)] rounded text-left"
-            >
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-[var(--muted)]" />
-                <span>Search leader, state, district, city...</span>
-              </div>
-              <kbd className="px-1 text-[10px] bg-[var(--border)] text-[var(--ink-secondary)] rounded font-mono">
-                ⌘K
-              </kbd>
-            </button>
-            <div className="flex flex-col gap-1 pt-2 border-t border-[var(--border)] text-[var(--ink)]">
-              {navLinks.map(link => (
+      {/* Main Sticky 3-Zone Institutional Header */}
+      <header
+        className={`sticky top-0 z-40 w-full bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--border)] transition-shadow duration-200 ${
+          isScrolled ? 'shadow-sm' : ''
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+          {/* Zone 1: Single-line Brand Wordmark */}
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 text-[var(--ink)] hover:text-[var(--gov-navy)] transition-colors whitespace-nowrap shrink-0 group"
+          >
+            <AshokaWheelEmblem
+              size={26}
+              className="text-[var(--gov-navy)] transition-transform duration-300 group-hover:rotate-15 shrink-0"
+            />
+            <span className="text-xl font-bold tracking-tight font-serif-civic whitespace-nowrap">
+              NetaLens
+            </span>
+          </Link>
+
+          {/* Zone 2: 5 Clean Single-Line Navigation Links */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center gap-7 text-sm font-medium text-[var(--ink-secondary)]"
+          >
+            {primaryNavLinks.map(link => {
+              const active = isActive(link.href);
+              return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`py-2 px-2.5 rounded transition-linear-fast ${
-                    isActive(link.href)
-                      ? 'text-[var(--ink)] font-bold bg-[var(--subtle)]'
-                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--subtle)]'
+                  data-active={active ? 'true' : 'false'}
+                  className={`gov-nav-link py-1 whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'text-[var(--gov-navy)] font-semibold'
+                      : 'hover:text-[var(--ink)]'
                   }`}
                 >
                   {link.label}
                 </Link>
-              ))}
-            </div>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={triggerSearch}
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[var(--gov-navy)] hover:bg-[var(--gov-navy-hover)] rounded-md inline-flex items-center gap-2 transition-linear-fast cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+              title="Search All-India leaders, states, districts & seats (Ctrl+K / Cmd+K)"
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              <span>Search Registry</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              className="lg:hidden p-2 text-[var(--ink-secondary)] hover:text-[var(--ink)] rounded-md border border-[var(--border)] bg-[var(--subtle)] cursor-pointer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Reading Depth Progress Indicator */}
+        <ReadingProgressBar />
+
+        {/* Smooth Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[var(--card)] border-t border-[var(--border)] animate-gov-drawer shadow-lg">
+            <nav
+              aria-label="Mobile Navigation"
+              className="max-w-7xl mx-auto px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm"
+            >
+              {mobileDrawerLinks.map(link => {
+                const active = isActive(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`px-3.5 py-2.5 rounded-md transition-colors ${
+                      active
+                        ? 'bg-[var(--gov-navy-soft)] text-[var(--gov-navy)] font-semibold'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:bg-[var(--subtle)]'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
         )}
       </header>

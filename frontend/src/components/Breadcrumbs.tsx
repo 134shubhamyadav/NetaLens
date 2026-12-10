@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, Home } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 interface BreadcrumbItem {
   label: string;
@@ -14,34 +14,35 @@ interface BreadcrumbsProps {
   className?: string;
 }
 
-export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, className = "" }) => {
+export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, className = '' }) => {
   return (
-    <nav aria-label="Breadcrumb" className={`text-xs font-mono-data text-[var(--muted)] ${className}`}>
+    <nav aria-label="Breadcrumb" className={`text-xs text-[var(--muted)] ${className}`}>
       <ol className="flex flex-wrap items-center gap-1.5">
         <li>
-          <Link 
-            href="/" 
-            className="hover:text-[var(--ink)] inline-flex items-center gap-1 transition-linear-fast"
-            title="Return to Home"
+          <Link
+            href="/"
+            className="hover:text-[var(--gov-navy)] hover:underline transition-colors"
           >
-            <Home className="w-3.5 h-3.5" />
-            <span className="sr-only">Home</span>
+            Home
           </Link>
         </li>
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
             <li key={index} className="flex items-center gap-1.5">
-              <ChevronRight className="w-3 h-3 text-[var(--muted)] opacity-60" />
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--border-strong)] shrink-0" />
               {item.href && !isLast ? (
-                <Link 
-                  href={item.href} 
-                  className="hover:text-[var(--ink)] hover:underline transition-linear-fast"
+                <Link
+                  href={item.href}
+                  className="hover:text-[var(--gov-navy)] hover:underline transition-colors"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-[var(--ink)] font-semibold truncate max-w-xs" aria-current={isLast ? "page" : undefined}>
+                <span
+                  className="text-[var(--ink)] font-semibold truncate max-w-xs"
+                  aria-current={isLast ? 'page' : undefined}
+                >
                   {item.label}
                 </span>
               )}

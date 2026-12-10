@@ -143,7 +143,7 @@ export const GroqContextExplainer: React.FC<GroqContextExplainerProps> = ({
               </div>
             ) : (
               <div className="space-y-3 text-xs">
-                <div className="bg-[var(--subtle)] p-3.5 rounded-lg border border-[var(--border)] text-[var(--ink-secondary)] leading-relaxed font-sans">
+                <div className="bg-[var(--subtle)] p-3.5 rounded-lg border border-[var(--border)] text-[var(--ink-secondary)] leading-relaxed font-sans whitespace-pre-line">
                   {data?.explanation}
                 </div>
 

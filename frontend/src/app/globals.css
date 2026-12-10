@@ -1,89 +1,304 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    --canvas: #FAFAF9;
+    /* 60% Neutral Institutional Canvas */
+    --canvas: #F5F7FA;
+    /* 30% Structural Surfaces */
     --card: #FFFFFF;
-    --card-foreground: #0C0A09;
-    --subtle: #F5F5F4;
-    --ink: #0C0A09;
-    --ink-secondary: #44403C;
-    --muted: #78716C;
-    --border: #E7E5E4;
-    --border-strong: #D6D3D1;
-    --border-active: #1C1917;
-    --accent-amber: #D97706;
-    --accent-emerald: #059669;
-    --accent-navy: #1E293B;
+    --card-foreground: #0F1C2E;
+    --subtle: #EDF1F7;
+    --ink: #0F1C2E;
+    --ink-secondary: #334155;
+    --muted: #56657A;
+    --border: #D8E0EB;
+    --border-strong: #B6C3D5;
+    --border-active: #0B3B6E;
+
+    /* 10% Official Government of India Civic Accents */
+    --gov-navy: #0B3B6E;
+    --gov-navy-hover: #082B52;
+    --gov-navy-soft: #E8F0FA;
+    --gov-saffron: #D96B00;
+    --gov-saffron-soft: #FFF4E8;
+    --gov-green: #136F3A;
+    --gov-green-soft: #EAF6EF;
+
+    /* Semantic Compatibility Aliases across all routes */
+    --accent-amber: #C25E00;
+    --accent-emerald: #136F3A;
+    --accent-navy: #0B3B6E;
   }
 
   .dark {
-    --canvas: #0B0C10;
-    --card: #13151B;
-    --card-foreground: #F8FAFC;
-    --subtle: #191C24;
-    --ink: #F8FAFC;
+    --canvas: #09101D;
+    --card: #101A2C;
+    --card-foreground: #F1F5F9;
+    --subtle: #162238;
+    --ink: #F1F5F9;
     --ink-secondary: #CBD5E1;
     --muted: #94A3B8;
-    --border: #222631;
-    --border-strong: #333948;
-    --border-active: #F8FAFC;
+    --border: #22324B;
+    --border-strong: #344A6D;
+    --border-active: #60A5FA;
+
+    --gov-navy: #3B82F6;
+    --gov-navy-hover: #2563EB;
+    --gov-navy-soft: rgba(59, 130, 246, 0.14);
+    --gov-saffron: #F59E0B;
+    --gov-saffron-soft: rgba(245, 158, 11, 0.12);
+    --gov-green: #22C55E;
+    --gov-green-soft: rgba(34, 197, 94, 0.12);
+
     --accent-amber: #F59E0B;
-    --accent-emerald: #10B981;
-    --accent-navy: #38BDF8;
+    --accent-emerald: #22C55E;
+    --accent-navy: #60A5FA;
+  }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  /* GIGW 3.0 Government Text Scaling Controls */
+  html.gov-text-sm {
+    font-size: 14.5px;
+  }
+
+  html.gov-text-lg {
+    font-size: 17.5px;
   }
 
   body {
     background-color: var(--canvas);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-gov-sans), var(--font-gov-devanagari), "Noto Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    line-height: 1.55;
+  }
+
+  /* Optical compensation for dark mode legibility */
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  /* Accessible WCAG AA Focus Ring */
+  :focus-visible {
+    outline: 2px solid var(--gov-navy);
+    outline-offset: 2px;
   }
 }
 
-/* Financial Times & Gazette Editorial Typography */
+/* Official Government of India UX4G / GIGW Heading Typography (Noto Sans + Noto Sans Devanagari) */
 .font-serif-civic {
-  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
-  font-feature-settings: "liga" 1, "dlig" 1;
+  font-family: var(--font-gov-sans), var(--font-gov-devanagari), "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  font-feature-settings: "liga" 1, "kern" 1;
+  letter-spacing: -0.015em;
 }
 
-/* Bloomberg Terminal & Tabular Monospace Grid */
+/* Tabular Government Register Monospace (Noto Sans Mono) */
 .font-mono-data {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--font-gov-mono), var(--font-gov-sans), "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   letter-spacing: -0.01em;
 }
 
-/* Linear-style high-performance hardware-accelerated transitions */
-.transition-linear-fast {
-  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), 
-              color 120ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
+/* Official Indian National Tricolor Top Hairline (Saffron · White · India Green) */
+.gov-tricolor-bar {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #FF9933 0%,
+    #FF9933 33.33%,
+    #FFFFFF 33.33%,
+    #FFFFFF 66.66%,
+    #138808 66.66%,
+    #138808 100%
+  );
 }
 
-/* Restrained Linear-style hairline borders */
+.dark .gov-tricolor-bar {
+  background: linear-gradient(
+    90deg,
+    #F97316 0%,
+    #F97316 33.33%,
+    #E2E8F0 33.33%,
+    #E2E8F0 66.66%,
+    #16A34A 66.66%,
+    #16A34A 100%
+  );
+}
+
+/* Refined Institutional Motion System (Compositor-Only transform & opacity, <=200ms routine feedback) */
+.transition-linear-fast {
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Smooth elevated card hover for interactive institutional cards */
+.gov-card-hover {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gov-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--gov-navy);
+  box-shadow: 0 8px 24px -10px rgba(11, 59, 110, 0.16);
+}
+
+.dark .gov-card-hover:hover {
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.5);
+}
+
+/* Smooth Navigation Link Underline Micro-Animation */
+.gov-nav-link {
+  position: relative;
+}
+
+.gov-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background-color: var(--gov-navy);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gov-nav-link:hover::after,
+.gov-nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Compositor Keyframes for Panels, Drawers, Modals, and Staggered Entrances */
+@keyframes govFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes govPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes govModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes govDrawerEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes govProgressSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-gov-fade-up {
+  animation: govFadeUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-panel {
+  animation: govPanelEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-modal {
+  animation: govModalEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-drawer {
+  animation: govDrawerEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-bar {
+  transform-origin: left center;
+  animation: govProgressSweep 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle hairlines & tabular table cells */
 .border-hairline {
   border-width: 1px;
   border-style: solid;
 }
 
-/* Bloomberg Table High-Density Cells */
 .table-dense-cell {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* Respect Accessibility Reduced Motion */
+/* Official Skip-to-Content Accessibility Link (GIGW 3.0) */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 60;
+  padding: 0.5rem 1rem;
+  background-color: var(--gov-navy);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.375rem;
+}
+
+.skip-to-content:focus {
+  left: 1rem;
+}
+
+/* Strict WCAG / Reduced Motion Compliance */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -91,18 +306,21 @@
   }
 }
 
-/* Restrained scrollbar */
+/* Refined Institutional Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--subtle);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 2px;
+  border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
 }
