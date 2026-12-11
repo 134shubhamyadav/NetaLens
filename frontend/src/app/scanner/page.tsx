@@ -1,14 +1,16 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PosterSimulator } from '@/components/PosterSimulator';
-import { ScanLine, ShieldCheck, Camera, Cpu, FileCheck } from 'lucide-react';
+import { ScanLine, ShieldCheck } from 'lucide-react';
 
 export default function PosterScannerPage() {
+  const router = useRouter();
+
   return (
     <div className="flex flex-col min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <Header />
@@ -46,9 +48,7 @@ export default function PosterScannerPage() {
 
         {/* Poster Simulator Engine */}
         <PosterSimulator onSelectPolitician={(pol) => {
-          if (typeof window !== 'undefined') {
-            window.location.href = `/politicians/${pol.slug}`;
-          }
+          router.push(`/politicians/${pol.slug}`);
         }} />
 
       </main>

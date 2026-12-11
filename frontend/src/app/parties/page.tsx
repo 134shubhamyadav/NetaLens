@@ -77,6 +77,7 @@ export default function PartiesDirectoryPage() {
             ].map(tab => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setFilterType(tab.id as 'ALL' | 'NATIONAL' | 'STATE')}
                 className={`px-3 py-1.5 rounded-md font-medium transition-linear-fast cursor-pointer ${
                   filterType === tab.id

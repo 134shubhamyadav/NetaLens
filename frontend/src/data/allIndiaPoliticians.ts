@@ -60,9 +60,8 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
   const movSelfRupees = Math.round(seed.movableSelfCr * 10000000);
   const immSelfRupees = Math.round(seed.immovableSelfCr * 10000000);
   const liabRupees = Math.round(seed.liabilitiesCr * 10000000);
-
-  const spouseMovCr = seed.spouseAssetsCr !== null ? +(seed.spouseAssetsCr * 0.55).toFixed(2) : null;
-  const spouseImmCr = seed.spouseAssetsCr !== null ? +(seed.spouseAssetsCr * 0.45).toFixed(2) : null;
+  const spouseTotalRupees =
+    seed.spouseAssetsCr !== null ? Math.round(seed.spouseAssetsCr * 10000000) : null;
 
   const chamber: LegislativeChamber =
     seed.constituencyType === 'Lok Sabha'
@@ -83,21 +82,42 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
   const mkMetric = <T,>(
     value: T | null,
     formattedDisplay: string,
-    state: 'DECLARED_VALUE' | 'DECLARED_ZERO' | 'NOT_APPLICABLE' | 'NOT_REPORTED_BY_SOURCE',
+    state: 'DECLARED_VALUE' | 'DECLARED_ZERO' | 'NOT_APPLICABLE' | 'NOT_REPORTED_BY_SOURCE' | 'UNVERIFIED',
     item: string,
-    notes?: string
+    notes?: string,
+    verificationStatus?: 'VERIFIED' | 'PARTIALLY_VERIFIED' | 'UNVERIFIED',
+    overrideSource?: { title: string; url: string }
   ) => ({
     value,
     formattedDisplay,
     state,
-    sourceDocTitle: docTitle,
-    sourceUrl: affidavitUrl,
+    sourceDocTitle: overrideSource?.title || docTitle,
+    sourceUrl: overrideSource?.url || affidavitUrl,
     sourcePageOrItem: item,
     declarationDate: seed.affidavitDate,
     lastVerifiedDate: verifiedDate,
-    verificationStatus: 'VERIFIED' as const,
+    verificationStatus:
+      verificationStatus ??
+      (state === 'NOT_REPORTED_BY_SOURCE' || state === 'UNVERIFIED'
+        ? ('UNVERIFIED' as const)
+        : ('PARTIALLY_VERIFIED' as const)),
     notes
   });
+
+  const prsSource = {
+    title: 'PRS Legislative Research & Digital Sansad',
+    url: 'https://prsindia.org/mptrack'
+  };
+  const nevaSource = {
+    title: `${seed.stateName} Vidhan Sabha / NeVA Portal`,
+    url: 'https://neva.gov.in/'
+  };
+
+  const hasParliamentMetric =
+    seed.attendancePct != null ||
+    seed.debatesCount != null ||
+    seed.questionsCount != null ||
+    seed.billsCount != null;
 
   const legislative =
     seed.constituencyType === 'Lok Sabha' || seed.constituencyType === 'Rajya Sabha'
@@ -105,90 +125,244 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
           chamber,
           chamberDisplayName: chamberDisplay,
           term: '2024–2029 (18th Parliament)',
-          reportingPeriod: 'June 2024 – November 2026',
+          reportingPeriod: '18th Parliament Session Roll',
           attendancePercentage: seed.isMinister
             ? mkMetric<number>(
                 null,
-                'Not Tracked (Ministerial Protocol)',
-                'NOT_REPORTED_BY_SOURCE',
+                'Not Applicable (Ministerial Protocol)',
+                'NOT_APPLICABLE',
                 'PRS MP Track Notice',
-                'Under parliamentary convention, sitting Union Ministers do not sign the attendance register.'
+                'Under parliamentary convention, sitting Union Ministers do not sign the daily MP attendance register.',
+                'PARTIALLY_VERIFIED',
+                prsSource
+              )
+            : seed.attendancePct != null
+            ? mkMetric<number>(
+                seed.attendancePct,
+                `${seed.attendancePct}%`,
+                'DECLARED_VALUE',
+                'PRS MP Track Attendance Register',
+                'Secondary PRS summary; verify against individual Digital Sansad member sheet.',
+                'PARTIALLY_VERIFIED',
+                prsSource
               )
             : mkMetric<number>(
-                seed.attendancePct ?? 82,
-                `${seed.attendancePct ?? 82}%`,
-                'DECLARED_VALUE',
-                'PRS MP Track Attendance Register'
+                null,
+                'Not available',
+                'NOT_REPORTED_BY_SOURCE',
+                'PRS MP Track Attendance Register',
+                'Attendance figure has not been individually verified for this profile.',
+                'UNVERIFIED',
+                prsSource
               ),
-          chamberAverageAttendance: 79,
+          chamberAverageAttendance: null,
           debatesCount: seed.isMinister
-            ? mkMetric<number>(null, 'Ministerial Replies Only', 'NOT_REPORTED_BY_SOURCE', 'PRS Debates')
+            ? mkMetric<number>(
+                null,
+                'Not Applicable (Ministerial Replies)',
+                'NOT_APPLICABLE',
+                'PRS Debates',
+                'Ministers reply on behalf of the Government rather than participating as private members.',
+                'PARTIALLY_VERIFIED',
+                prsSource
+              )
+            : seed.debatesCount != null
+            ? mkMetric<number>(
+                seed.debatesCount,
+                `${seed.debatesCount} Debates`,
+                seed.debatesCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                'Digital Sansad Debates Register',
+                undefined,
+                'PARTIALLY_VERIFIED',
+                prsSource
+              )
             : mkMetric<number>(
-                seed.debatesCount ?? 24,
-                `${seed.debatesCount ?? 24} Debates`,
-                'DECLARED_VALUE',
-                'Digital Sansad Debates Register'
+                null,
+                'Not available',
+                'NOT_REPORTED_BY_SOURCE',
+                'Digital Sansad Debates Register',
+                'Debate participation count is not yet individually indexed.',
+                'UNVERIFIED',
+                prsSource
               ),
-          chamberAverageDebates: 42,
+          chamberAverageDebates: null,
           questionsAsked: seed.isMinister
-            ? mkMetric<number>(null, 'Not Applicable (Minister)', 'NOT_APPLICABLE', 'Rule 40 Lok Sabha')
+            ? mkMetric<number>(
+                null,
+                'Not Applicable (Minister)',
+                'NOT_APPLICABLE',
+                'Rule 40 Lok Sabha',
+                'Sitting Ministers answer rather than ask parliamentary questions.',
+                'PARTIALLY_VERIFIED',
+                prsSource
+              )
+            : seed.questionsCount != null
+            ? mkMetric<number>(
+                seed.questionsCount,
+                `${seed.questionsCount} Questions`,
+                seed.questionsCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                'Digital Sansad Questions Archive',
+                undefined,
+                'PARTIALLY_VERIFIED',
+                prsSource
+              )
             : mkMetric<number>(
-                seed.questionsCount ?? 86,
-                `${seed.questionsCount ?? 86} Questions`,
-                'DECLARED_VALUE',
-                'Digital Sansad Questions Archive'
+                null,
+                'Not available',
+                'NOT_REPORTED_BY_SOURCE',
+                'Digital Sansad Questions Archive',
+                'Parliamentary questions count is not yet individually indexed.',
+                'UNVERIFIED',
+                prsSource
               ),
-          chamberAverageQuestions: 192,
-          privateMemberBills: mkMetric<number>(
-            seed.billsCount ?? 0,
-            `${seed.billsCount ?? 0} Bills`,
-            (seed.billsCount ?? 0) === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
-            'Private Member Bills Register'
-          ),
-          sourceDocTitle: 'PRS Legislative Research & Digital Sansad',
-          sourceUrl: 'https://prsindia.org/mptrack',
-          verificationStatus: 'VERIFIED' as const
+          chamberAverageQuestions: null,
+          privateMemberBills:
+            seed.isMinister
+              ? mkMetric<number>(
+                  null,
+                  'Not Applicable (Minister)',
+                  'NOT_APPLICABLE',
+                  'Private Member Bills Register',
+                  'Ministers introduce Government Bills rather than Private Member Bills.',
+                  'PARTIALLY_VERIFIED',
+                  prsSource
+                )
+              : seed.billsCount != null
+              ? mkMetric<number>(
+                  seed.billsCount,
+                  `${seed.billsCount} Bills`,
+                  seed.billsCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                  'Private Member Bills Register',
+                  undefined,
+                  'PARTIALLY_VERIFIED',
+                  prsSource
+                )
+              : mkMetric<number>(
+                  null,
+                  'Not available',
+                  'NOT_REPORTED_BY_SOURCE',
+                  'Private Member Bills Register',
+                  'Private Member Bills count is not reported in this profile summary.',
+                  'UNVERIFIED',
+                  prsSource
+                ),
+          sourceDocTitle: prsSource.title,
+          sourceUrl: prsSource.url,
+          verificationStatus: hasParliamentMetric ? ('PARTIALLY_VERIFIED' as const) : ('UNVERIFIED' as const)
         }
       : {
           chamber,
           chamberDisplayName: chamberDisplay,
           term: 'Current Legislative Assembly Term',
-          reportingPeriod: '2024 – 2026 Sessions',
+          reportingPeriod: 'State Legislative Assembly Sessions',
           attendancePercentage: seed.isMinister
             ? mkMetric<number>(
                 null,
-                'Executive / Ministerial Role',
-                'NOT_REPORTED_BY_SOURCE',
-                'NeVA State Assembly Portal'
+                'Not Applicable (Executive / Ministerial Role)',
+                'NOT_APPLICABLE',
+                'NeVA State Assembly Portal',
+                'State Ministers represent the executive and are not tracked on private-member attendance rolls.',
+                'PARTIALLY_VERIFIED',
+                nevaSource
+              )
+            : seed.attendancePct != null
+            ? mkMetric<number>(
+                seed.attendancePct,
+                `${seed.attendancePct}%`,
+                'DECLARED_VALUE',
+                'NeVA Assembly Attendance Roll',
+                undefined,
+                'PARTIALLY_VERIFIED',
+                nevaSource
               )
             : mkMetric<number>(
-                seed.attendancePct ?? 84,
-                `${seed.attendancePct ?? 84}%`,
-                'DECLARED_VALUE',
-                'NeVA Assembly Attendance Roll'
+                null,
+                'Not available',
+                'NOT_REPORTED_BY_SOURCE',
+                'NeVA Assembly Attendance Roll',
+                'Standardized MLA attendance statistics are not centrally published across all State Assemblies.',
+                'UNVERIFIED',
+                nevaSource
               ),
-          chamberAverageAttendance: 76,
-          debatesCount: mkMetric<number>(
-            seed.debatesCount ?? 18,
-            `${seed.debatesCount ?? 18} Interventions`,
-            'DECLARED_VALUE',
-            'State Vidhan Sabha Proceedings'
-          ),
-          chamberAverageDebates: 22,
+          chamberAverageAttendance: null,
+          debatesCount:
+            seed.debatesCount != null
+              ? mkMetric<number>(
+                  seed.debatesCount,
+                  `${seed.debatesCount} Interventions`,
+                  seed.debatesCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                  'State Vidhan Sabha Proceedings',
+                  undefined,
+                  'PARTIALLY_VERIFIED',
+                  nevaSource
+                )
+              : mkMetric<number>(
+                  null,
+                  'Not available',
+                  'NOT_REPORTED_BY_SOURCE',
+                  'State Vidhan Sabha Proceedings',
+                  'State Assembly debate count is not centrally indexed for this profile.',
+                  'UNVERIFIED',
+                  nevaSource
+                ),
+          chamberAverageDebates: null,
           questionsAsked: seed.isMinister
-            ? mkMetric<number>(null, 'Answers House Questions (Minister)', 'NOT_APPLICABLE', 'State Assembly Rules')
+            ? mkMetric<number>(
+                null,
+                'Not Applicable (Answers House Questions)',
+                'NOT_APPLICABLE',
+                'State Assembly Rules',
+                'Ministers answer assembly questions rather than tabling them.',
+                'PARTIALLY_VERIFIED',
+                nevaSource
+              )
+            : seed.questionsCount != null
+            ? mkMetric<number>(
+                seed.questionsCount,
+                `${seed.questionsCount} Questions`,
+                seed.questionsCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                'Starred & Unstarred Questions Roll',
+                undefined,
+                'PARTIALLY_VERIFIED',
+                nevaSource
+              )
             : mkMetric<number>(
-                seed.questionsCount ?? 45,
-                `${seed.questionsCount ?? 45} Questions`,
-                'DECLARED_VALUE',
-                'Starred & Unstarred Questions Roll'
+                null,
+                'Not available',
+                'NOT_REPORTED_BY_SOURCE',
+                'Starred & Unstarred Questions Roll',
+                'State Assembly questions count is not centrally indexed for this profile.',
+                'UNVERIFIED',
+                nevaSource
               ),
-          chamberAverageQuestions: 48,
-          privateMemberBills: mkMetric<number>(0, '0 Bills', 'DECLARED_ZERO', 'Assembly Bills Ledger'),
-          sourceDocTitle: `${seed.stateName} Vidhan Sabha / NeVA Portal`,
-          sourceUrl: 'https://neva.gov.in/',
-          verificationStatus: 'VERIFIED' as const
+          chamberAverageQuestions: null,
+          privateMemberBills:
+            seed.billsCount != null
+              ? mkMetric<number>(
+                  seed.billsCount,
+                  `${seed.billsCount} Bills`,
+                  seed.billsCount === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+                  'Assembly Bills Ledger',
+                  undefined,
+                  'PARTIALLY_VERIFIED',
+                  nevaSource
+                )
+              : mkMetric<number>(
+                  null,
+                  'Not available',
+                  'NOT_REPORTED_BY_SOURCE',
+                  'Assembly Bills Ledger',
+                  'Private Member Bills count is not reported by source for this State Assembly profile.',
+                  'UNVERIFIED',
+                  nevaSource
+                ),
+          sourceDocTitle: nevaSource.title,
+          sourceUrl: nevaSource.url,
+          verificationStatus: hasParliamentMetric ? ('PARTIALLY_VERIFIED' as const) : ('UNVERIFIED' as const)
         };
+
+  const pendingCasesCount =
+    seed.totalCases === 0 ? 0 : Math.max(0, seed.totalCases - seed.convictions);
 
   return {
     id: `${seed.stateName.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${seed.slug}`,
@@ -215,9 +389,10 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
     primaryAffidavitDocTitle: docTitle,
     affidavitFilingDate: seed.affidavitDate,
     lastAuditedDate: verifiedDate,
-    profileVerificationStatus: 'VERIFIED',
+    profileVerificationStatus: 'PARTIALLY_VERIFIED',
+    recordStatus: 'ACTIVE',
     isDemonstrationPilotRecord: false,
-    verificationAuditSummary: `Audited against sworn ECI Form 26 nomination affidavit (${seed.constituencyName}, ${seed.districtName}, ${seed.stateName}) and parliamentary/NeVA legislative registries.`,
+    verificationAuditSummary: `Structured summary compiled from ECI Form 26 nomination disclosures (${seed.constituencyName}, ${seed.districtName}, ${seed.stateName}). Portal-level citation linked; inspect individual PDF schedule on affidavit.eci.gov.in for primary verification.`,
     education: {
       degree: mkMetric(seed.degree, seed.degree, 'DECLARED_VALUE', 'Part B, Item 10'),
       institution: mkMetric(seed.institution, seed.institution, 'DECLARED_VALUE', 'Part B, Item 10'),
@@ -227,24 +402,63 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
       totalAssets: mkMetric(totalRupees, formatInrCrore(seed.totalAssetsCr), 'DECLARED_VALUE', 'Part A, Items 7 & 8'),
       movableAssetsSelf: mkMetric(movSelfRupees, formatInrCrore(seed.movableSelfCr), movSelfRupees === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 7(i)'),
       movableAssetsSpouse:
-        spouseMovCr === null
+        seed.spouseAssetsCr === null
           ? mkMetric<number>(null, 'Not Applicable', 'NOT_APPLICABLE', 'Part A, Item 7(ii)')
-          : mkMetric(Math.round(spouseMovCr * 10000000), formatInrCrore(spouseMovCr), spouseMovCr === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 7(ii)'),
+          : mkMetric<number>(
+              null,
+              `Not split (Combined Spouse: ${formatInrCrore(seed.spouseAssetsCr)})`,
+              'NOT_REPORTED_BY_SOURCE',
+              'Part A, Item 7(ii)',
+              'Only combined spouse assets are indexed in this summary; movable vs. immovable breakdown is not estimated.',
+              'UNVERIFIED'
+            ),
       immovableAssetsSelf: mkMetric(immSelfRupees, formatInrCrore(seed.immovableSelfCr), immSelfRupees === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 8(i)'),
       immovableAssetsSpouse:
-        spouseImmCr === null
+        seed.spouseAssetsCr === null
           ? mkMetric<number>(null, 'Not Applicable', 'NOT_APPLICABLE', 'Part A, Item 8(ii)')
-          : mkMetric(Math.round(spouseImmCr * 10000000), formatInrCrore(spouseImmCr), spouseImmCr === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 8(ii)'),
+          : mkMetric<number>(
+              null,
+              `Not split (Combined Spouse: ${formatInrCrore(seed.spouseAssetsCr)})`,
+              'NOT_REPORTED_BY_SOURCE',
+              'Part A, Item 8(ii)',
+              'Only combined spouse assets are indexed in this summary; movable vs. immovable breakdown is not estimated.',
+              'UNVERIFIED'
+            ),
+      totalAssetsSpouse:
+        spouseTotalRupees === null
+          ? mkMetric<number>(null, 'Not Applicable', 'NOT_APPLICABLE', 'Part A, Items 7(ii) & 8(ii)')
+          : mkMetric(
+              spouseTotalRupees,
+              formatInrCrore(seed.spouseAssetsCr!),
+              spouseTotalRupees === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE',
+              'Part A, Items 7(ii) & 8(ii)'
+            ),
       totalLiabilitiesSelf: mkMetric(liabRupees, formatInrCrore(seed.liabilitiesCr), liabRupees === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 9(i)'),
       totalLiabilitiesSpouse:
         seed.spouseAssetsCr === null
           ? mkMetric<number>(null, 'Not Applicable', 'NOT_APPLICABLE', 'Part A, Item 9(ii)')
-          : mkMetric(0, '₹0 (Declared Nil)', 'DECLARED_ZERO', 'Part A, Item 9(ii)'),
+          : mkMetric<number>(
+              null,
+              'Not reported in summary',
+              'NOT_REPORTED_BY_SOURCE',
+              'Part A, Item 9(ii)',
+              'Spouse liabilities are not separately indexed in this summary record; consult original Form 26 Item 9(ii).',
+              'UNVERIFIED'
+            ),
       primaryIncomeSource: mkMetric(seed.incomeSource, seed.incomeSource, 'DECLARED_VALUE', 'Part A, Item 9A')
     },
     legal: {
       totalCases: mkMetric(seed.totalCases, `${seed.totalCases} Declared Cases`, seed.totalCases === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 5'),
-      pendingCases: mkMetric(seed.totalCases, `${seed.totalCases} Pending`, seed.totalCases === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 5'),
+      pendingCases:
+        seed.totalCases === 0
+          ? mkMetric(0, '0 Pending', 'DECLARED_ZERO', 'Part A, Item 5')
+          : mkMetric(
+              pendingCasesCount,
+              `${pendingCasesCount} Pending (Pre-Trial / Allegations)`,
+              'DECLARED_VALUE',
+              'Part A, Item 5',
+              'Pending cases are unproved allegations; consult eCourts / Form 26 Item 5 for live judicial status.'
+            ),
       convictions: mkMetric(seed.convictions, `${seed.convictions} Convictions`, seed.convictions === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 6'),
       chargesFramed: mkMetric(seed.chargesFramed, `${seed.chargesFramed} Charges Framed`, seed.chargesFramed === 0 ? 'DECLARED_ZERO' : 'DECLARED_VALUE', 'Part A, Item 5(ii)'),
       cases: seed.sampleCase ? [seed.sampleCase] : [],
@@ -253,7 +467,7 @@ function buildPoliticianProfile(seed: CompactLeaderSeed): PoliticianProfile {
       sourcePageOrItem: 'Part A, Items 5 & 6',
       declarationDate: seed.affidavitDate,
       lastVerifiedDate: verifiedDate,
-      verificationStatus: 'VERIFIED'
+      verificationStatus: 'PARTIALLY_VERIFIED'
     },
     legislative
   };

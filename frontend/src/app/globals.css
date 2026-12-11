@@ -241,6 +241,72 @@
   }
 }
 
+@keyframes govWardListEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes govWardListExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.994);
+  }
+}
+
+@keyframes govDistrictEnter {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes govDistrictExit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes govStaggerCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes govStaggerRowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-gov-fade-up {
   animation: govFadeUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -261,6 +327,61 @@
   transform-origin: left center;
   animation: govProgressSweep 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+.animate-gov-ward-enter {
+  animation: govWardListEnter 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-ward-exit {
+  animation: govWardListExit 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.animate-gov-district-enter {
+  animation: govDistrictEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gov-district-exit {
+  animation: govDistrictExit 135ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Staggered Card & Table Row Entrances (backwards fill preserves interactive hover transforms) */
+.animate-gov-stagger-card {
+  animation: govStaggerCardEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-gov-stagger-row {
+  animation: govStaggerRowEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.gov-stagger-card-0 { animation-delay: 0ms; }
+.gov-stagger-card-1 { animation-delay: 28ms; }
+.gov-stagger-card-2 { animation-delay: 56ms; }
+.gov-stagger-card-3 { animation-delay: 84ms; }
+.gov-stagger-card-4 { animation-delay: 112ms; }
+.gov-stagger-card-5 { animation-delay: 140ms; }
+.gov-stagger-card-6 { animation-delay: 168ms; }
+.gov-stagger-card-7 { animation-delay: 196ms; }
+.gov-stagger-card-8 { animation-delay: 224ms; }
+.gov-stagger-card-9 { animation-delay: 252ms; }
+.gov-stagger-card-10 { animation-delay: 280ms; }
+.gov-stagger-card-11 { animation-delay: 308ms; }
+
+.gov-stagger-row-0 { animation-delay: 0ms; }
+.gov-stagger-row-1 { animation-delay: 20ms; }
+.gov-stagger-row-2 { animation-delay: 40ms; }
+.gov-stagger-row-3 { animation-delay: 60ms; }
+.gov-stagger-row-4 { animation-delay: 80ms; }
+.gov-stagger-row-5 { animation-delay: 100ms; }
+.gov-stagger-row-6 { animation-delay: 120ms; }
+.gov-stagger-row-7 { animation-delay: 140ms; }
+.gov-stagger-row-8 { animation-delay: 160ms; }
+.gov-stagger-row-9 { animation-delay: 180ms; }
+.gov-stagger-row-10 { animation-delay: 200ms; }
+.gov-stagger-row-11 { animation-delay: 220ms; }
+.gov-stagger-row-12 { animation-delay: 240ms; }
+.gov-stagger-row-13 { animation-delay: 260ms; }
+.gov-stagger-row-14 { animation-delay: 280ms; }
+.gov-stagger-row-15 { animation-delay: 300ms; }
 
 /* Subtle hairlines & tabular table cells */
 .border-hairline {
@@ -300,6 +421,7 @@
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

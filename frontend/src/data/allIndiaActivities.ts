@@ -21,7 +21,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-28T11:35:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-02',
@@ -38,7 +38,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-26T14:20:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-03',
@@ -55,7 +55,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-25T16:45:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-04',
@@ -72,7 +72,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-24T10:35:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-05',
@@ -89,7 +89,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-23T12:20:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-06',
@@ -106,7 +106,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-22T15:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-07',
@@ -123,7 +123,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-21T13:15:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-08',
@@ -140,7 +140,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-20T11:50:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-09',
@@ -157,7 +157,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-19T14:25:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-10',
@@ -174,7 +174,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-18T12:20:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-11',
@@ -191,7 +191,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-17T13:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-12',
@@ -208,7 +208,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-16T15:35:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-13',
@@ -225,7 +225,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-15T11:25:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-14',
@@ -242,7 +242,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-14T16:15:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-15',
@@ -259,7 +259,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-13T12:50:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-16',
@@ -276,7 +276,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-12T10:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-17',
@@ -293,7 +293,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-11T14:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-18',
@@ -310,7 +310,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-10T11:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-19',
@@ -327,7 +327,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-09T13:35:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-20',
@@ -344,7 +344,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-08T15:15:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-21',
@@ -361,7 +361,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-07T12:05:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-22',
@@ -378,7 +378,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-06T14:45:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-23',
@@ -395,7 +395,7 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-05T11:35:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   },
   {
     id: 'act-2026-24',
@@ -412,6 +412,6 @@ export const ALL_INDIA_ACTIVITIES: PoliticalActivity[] = [
     discovered_at: '2026-11-04T12:20:00Z',
     last_verified_at: '2026-12-01T10:00:00Z',
     is_official_record: true,
-    verification_status: 'VERIFIED'
+    verification_status: 'UNVERIFIED'
   }
 ];

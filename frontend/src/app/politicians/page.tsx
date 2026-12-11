@@ -90,6 +90,7 @@ function PoliticiansDirectoryInner() {
 
   const resultsSectionRef = useRef<HTMLDivElement | null>(null);
   const searchBoxRef = useRef<HTMLFormElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const deferredSuggestionInput = useDeferredValue(searchInput);
 
   useEffect(() => {
@@ -122,7 +123,18 @@ function PoliticiansDirectoryInner() {
   }, [deferredSuggestionInput, politiciansAlphaSorted]);
 
   const districtsForSelectedState = useMemo(() => {
-    const baseOptions = getDistrictOptionsForState(selectedState);
+    const rawOptions = getDistrictOptionsForState(selectedState);
+    const mergedMap = new Map<string, { label: string; count: number }>();
+    for (const opt of rawOptions) {
+      const key = opt.label.toLowerCase();
+      const existing = mergedMap.get(key);
+      if (existing) {
+        existing.count += opt.count;
+      } else {
+        mergedMap.set(key, { label: opt.label, count: opt.count });
+      }
+    }
+    const baseOptions = Array.from(mergedMap.values());
     if (
       selectedDistrict !== 'ALL' &&
       !baseOptions.some(o => o.label.toLowerCase() === selectedDistrict.toLowerCase())
@@ -222,17 +234,23 @@ function PoliticiansDirectoryInner() {
 
   const syncQueryToUrl = (qVal: string) => {
     if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    if (qVal) {
-      url.searchParams.set('q', qVal);
-    } else {
-      url.searchParams.delete('q');
+    try {
+      const url = new URL(window.location.href);
+      if (qVal) {
+        url.searchParams.set('q', qVal);
+      } else {
+        url.searchParams.delete('q');
+      }
+      window.history.replaceState({}, '', url.pathname + url.search);
+    } catch {
+      // Ignore history API restrictions in sandboxed iframes
     }
-    window.history.replaceState({}, '', url.pathname + url.search);
   };
 
   const executeSearch = (rawTerm?: string) => {
-    const trimmed = (rawTerm !== undefined ? rawTerm : searchInput).trim();
+    const candidateTerm =
+      rawTerm !== undefined ? rawTerm : (searchInputRef.current?.value ?? searchInput);
+    const trimmed = candidateTerm.trim();
     setSearchInput(trimmed);
     setAppliedSearchQuery(trimmed);
     setShowSuggestions(false);
@@ -322,6 +340,7 @@ function PoliticiansDirectoryInner() {
             </span>
             <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--card)] p-0.5">
               <button
+                type="button"
                 onClick={() => setViewMode('table')}
                 aria-label="High-Density Table View"
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-linear-fast cursor-pointer ${
@@ -334,6 +353,7 @@ function PoliticiansDirectoryInner() {
                 <span>Table</span>
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('grid')}
                 aria-label="Card Grid View"
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-linear-fast cursor-pointer ${
@@ -492,6 +512,7 @@ function PoliticiansDirectoryInner() {
               <div className="relative flex-1 min-w-0">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   placeholder="Search leader, state, district, seat, party..."
                   value={searchInput}
@@ -543,8 +564,8 @@ function PoliticiansDirectoryInner() {
                             type="button"
                             onMouseDown={e => {
                               e.preventDefault();
-                              executeSearch(pol.fullName);
                             }}
+                            onClick={() => executeSearch(pol.fullName)}
                             className="w-full text-left px-3 py-2 hover:bg-[var(--subtle)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
                           >
                             <div className="min-w-0">
@@ -566,8 +587,8 @@ function PoliticiansDirectoryInner() {
                         type="button"
                         onMouseDown={e => {
                           e.preventDefault();
-                          executeSearch(searchInput);
                         }}
+                        onClick={() => executeSearch(searchInput)}
                         className="w-full px-3 py-2 bg-[var(--subtle)] hover:bg-[var(--border)]/60 border-t border-[var(--border)] text-[11px] font-semibold text-[var(--gov-navy)] flex items-center justify-between cursor-pointer"
                       >
                         <span>Search all records for &ldquo;{searchInput.trim()}&rdquo;</span>

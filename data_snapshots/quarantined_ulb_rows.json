@@ -1,0 +1,121 @@
+{
+  "generated_at_utc": "2026-12-10T06:11:13.934045+00:00",
+  "raw_snapshot_dir": "data_snapshots/raw_2026-12-09",
+  "quarantined_rows_count": 4,
+  "quarantined_rows": [
+    {
+      "source_file": "urbanLocalBodiesDirectory.json",
+      "original_index": 1148,
+      "reason": "Malformed table-header bleed or empty required name/state",
+      "original_row": {
+        "name": "Municipal Corporations",
+        "type": "Municipal Corporation",
+        "district": "Bihar",
+        "state": "Bihar",
+        "wards": 0,
+        "lastElection": "",
+        "rulingParty": ""
+      }
+    },
+    {
+      "source_file": "urbanLocalBodiesDirectory.json",
+      "original_index": 1152,
+      "reason": "Malformed table-header bleed or empty required name/state",
+      "original_row": {
+        "name": "Municipal Council",
+        "type": "Municipal Council",
+        "district": "Bihar",
+        "state": "Bihar",
+        "wards": 0,
+        "lastElection": "",
+        "rulingParty": ""
+      }
+    },
+    {
+      "source_file": "urbanLocalBodiesDirectory.json",
+      "original_index": 1156,
+      "reason": "Malformed table-header bleed or empty required name/state",
+      "original_row": {
+        "name": "Nagar Panchayat",
+        "type": "Nagar Panchayat",
+        "district": "Bihar",
+        "state": "Bihar",
+        "wards": 0,
+        "lastElection": "",
+        "rulingParty": ""
+      }
+    },
+    {
+      "source_file": "urbanLocalBodiesDirectory.json",
+      "original_index": 2563,
+      "reason": "Malformed table-header bleed or empty required name/state",
+      "original_row": {
+        "name": "Municipalcorporations",
+        "type": "Municipal Corporation",
+        "district": "District",
+        "state": "Chhattisgarh",
+        "wards": 0,
+        "lastElection": "",
+        "rulingParty": ""
+      }
+    }
+  ],
+  "repaired_fields": [
+    {
+      "original_index": 1412,
+      "name": "Buxar Municipal Council",
+      "field": "district",
+      "old_value": "district",
+      "new_value": "Buxar",
+      "reason": "Literal placeholder 'district' repaired to headquarters district Buxar (Bihar)"
+    }
+  ],
+  "reconciled_added_corporations_count": 9,
+  "reconciled_added_corporations": [
+    {
+      "state": "Maharashtra",
+      "name": "Vasai-Virar City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Latur City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Nanded-Waghala City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Parbhani City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Chandrapur City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Jalgaon City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Sangli, Miraj and Kupwad City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Jalna City Municipal Corporation",
+      "district": "Maharashtra"
+    },
+    {
+      "state": "Maharashtra",
+      "name": "Bhiwandi-Nizampur City Municipal Corporation",
+      "district": "Maharashtra"
+    }
+  ]
+}

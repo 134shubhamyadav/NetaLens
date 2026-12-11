@@ -151,13 +151,13 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Quiet Institutional Colophon */}
+        {/* Quiet Institutional Colophon & Independent Disclaimer */}
         <div className="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[var(--muted)]">
           <span>
-            NetaLens Public Civic Registry &middot; Non-Partisan Transparency Utility for Indian Voters
+            NetaLens Public Civic Registry &middot; Independent civic-information platform; not an official website of the Government of India or Election Commission of India.
           </span>
           <span className="font-mono-data">
-            Sourced from ECI, Digital Sansad, State Legislatures &amp; MoPR
+            Sourced from ECI, Digital Sansad, State Legislatures, SECs &amp; MoPR
           </span>
         </div>
       </div>

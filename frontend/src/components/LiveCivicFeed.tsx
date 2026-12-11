@@ -125,6 +125,7 @@ export const LiveCivicFeed: React.FC<LiveCivicFeedProps> = ({ onSelectPolitician
           </div>
 
           <button
+            type="button"
             onClick={handleManualRefresh}
             disabled={refreshing}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono-data font-medium text-[var(--ink)] bg-[var(--card)] border border-[var(--border)] rounded hover:bg-[var(--subtle)] transition-linear-fast disabled:opacity-50 shadow-xs cursor-pointer"
@@ -203,6 +204,7 @@ export const LiveCivicFeed: React.FC<LiveCivicFeedProps> = ({ onSelectPolitician
               ].map(cat => (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => setCategoryFilter(cat.id)}
                   className={`px-2.5 py-1 text-xs font-mono-data rounded transition-linear-fast cursor-pointer ${
                     categoryFilter === cat.id

@@ -13,6 +13,17 @@ interface RevealProps {
  * Uses compositor-only opacity + translateY and never hides content permanently
  * if IntersectionObserver is unavailable or reduced motion is enabled.
  */
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 export function Reveal({ children, className = '', delayMs = 0 }: RevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(true);
@@ -23,8 +34,8 @@ export function Reveal({ children, className = '', delayMs = 0 }: RevealProps) {
 
     if (
       typeof window === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !('IntersectionObserver' in window)
+      prefersReducedMotion() ||
+      typeof window.IntersectionObserver !== 'function'
     ) {
       setVisible(true);
       return;
@@ -40,7 +51,7 @@ export function Reveal({ children, className = '', delayMs = 0 }: RevealProps) {
     setVisible(false);
     const safetyTimer = window.setTimeout(() => setVisible(true), 450);
 
-    const observer = new IntersectionObserver(
+    const observer = new window.IntersectionObserver(
       entries => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -103,14 +114,14 @@ export function AnimatedCounter({
       !el ||
       hasAnimated.current ||
       typeof window === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !('IntersectionObserver' in window)
+      prefersReducedMotion() ||
+      typeof window.IntersectionObserver !== 'function'
     ) {
       setDisplayValue(value);
       return;
     }
 
-    const observer = new IntersectionObserver(
+    const observer = new window.IntersectionObserver(
       entries => {
         entries.forEach(entry => {
           if (entry.isIntersecting && !hasAnimated.current) {
@@ -243,3 +254,109 @@ export function AshokaWheelEmblem({
     </svg>
   );
 }
+
+interface AnimatedTransitionPanelProps {
+  transitionKey: string;
+  variant?: 'ward' | 'district';
+  className?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Orchestrates smooth compositor-only exit and enter transitions whenever
+ * `transitionKey` changes (e.g., switching between states, districts, or ward lists).
+ * Honors `prefers-reduced-motion: reduce` automatically.
+ */
+export function AnimatedTransitionPanel({
+  transitionKey,
+  variant = 'ward',
+  className = '',
+  children
+}: AnimatedTransitionPanelProps) {
+  const [phase, setPhase] = useState<'entered' | 'exiting' | 'entering'>('entered');
+  const [displayKey, setDisplayKey] = useState(transitionKey);
+  const committedKeyRef = useRef(transitionKey);
+  const lastLiveChildrenRef = useRef<React.ReactNode>(children);
+  const exitSnapshotRef = useRef<React.ReactNode>(children);
+  const exitTimerRef = useRef<number | null>(null);
+  const enterTimerRef = useRef<number | null>(null);
+
+  // Keep snapshot of the last live children while NOT exiting so exit plays cleanly
+  if (phase !== 'exiting' && transitionKey === committedKeyRef.current) {
+    lastLiveChildrenRef.current = children;
+  }
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+        enterTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (transitionKey === committedKeyRef.current) {
+      return;
+    }
+
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    if (enterTimerRef.current !== null) {
+      window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+
+    if (prefersReducedMotion()) {
+      committedKeyRef.current = transitionKey;
+      setDisplayKey(transitionKey);
+      setPhase('entered');
+      return;
+    }
+
+    // Freeze the outgoing content only during the brief exit phase
+    exitSnapshotRef.current = lastLiveChildrenRef.current;
+    setPhase('exiting');
+
+    const exitDuration = variant === 'district' ? 135 : 140;
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      committedKeyRef.current = transitionKey;
+      setDisplayKey(transitionKey);
+      setPhase('entering');
+
+      enterTimerRef.current = window.setTimeout(() => {
+        enterTimerRef.current = null;
+        setPhase('entered');
+      }, 260);
+    }, exitDuration);
+  }, [transitionKey, variant]);
+
+  const animClass =
+    phase === 'exiting'
+      ? variant === 'district'
+        ? 'animate-gov-district-exit'
+        : 'animate-gov-ward-exit'
+      : phase === 'entering'
+        ? variant === 'district'
+          ? 'animate-gov-district-enter'
+          : 'animate-gov-ward-enter'
+        : '';
+
+  return (
+    <div
+      data-transition-phase={phase}
+      data-transition-key={displayKey}
+      className={`will-change-[opacity,transform] ${animClass} ${className}`}
+    >
+      {phase === 'exiting' ? exitSnapshotRef.current : children}
+    </div>
+  );
+}
+

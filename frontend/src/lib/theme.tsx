@@ -18,11 +18,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
-    // Check stored preference or default to light
-    const stored = localStorage.getItem('netalens-theme') as Theme | null;
-    if (stored && (stored === 'light' || stored === 'dark' || stored === 'system')) {
-      setTheme(stored);
-    } else {
+    // Check stored preference or default to light (safe under restricted iframe storage)
+    try {
+      const stored = window.localStorage.getItem('netalens-theme') as Theme | null;
+      if (stored && (stored === 'light' || stored === 'dark' || stored === 'system')) {
+        setTheme(stored);
+      } else {
+        setTheme('light');
+      }
+    } catch {
       setTheme('light');
     }
   }, []);
@@ -32,8 +36,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     let actualTheme: 'light' | 'dark' = 'light';
 
     if (theme === 'system') {
-      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      actualTheme = systemDark ? 'dark' : 'light';
+      try {
+        const systemDark =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        actualTheme = systemDark ? 'dark' : 'light';
+      } catch {
+        actualTheme = 'light';
+      }
     } else {
       actualTheme = theme;
     }
@@ -48,7 +59,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.colorScheme = 'light';
     }
 
-    localStorage.setItem('netalens-theme', theme);
+    try {
+      window.localStorage.setItem('netalens-theme', theme);
+    } catch {
+      // Ignore storage errors in sandboxed/third-party iframes
+    }
   }, [theme]);
 
   const toggleTheme = () => {

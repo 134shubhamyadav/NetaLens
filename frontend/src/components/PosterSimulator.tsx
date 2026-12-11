@@ -29,8 +29,11 @@ interface PosterSimulatorProps {
 
 interface LiveScanOutput {
   success: boolean;
-  error?: string;
+  status?: 'MATCHED' | 'AMBIGUOUS_CONFIRMATION_REQUIRED' | 'UNABLE_TO_IDENTIFY';
+  error?: string | { code?: string; message?: string };
   guardrail_passed?: boolean;
+  requires_user_confirmation?: boolean;
+  ocr_engine_status?: string;
   confidence_score?: number;
   detected_candidate_name?: string;
   detected_party?: string;
@@ -39,8 +42,27 @@ interface LiveScanOutput {
   extracted_slogans?: string[];
   ocr_tokens?: string[];
   visual_notes?: string;
+  separation_notice?: string;
   matched_politician?: PoliticianProfile | null;
   candidate_suggestions?: PoliticianProfile[];
+  ranked_suggestions?: Array<{
+    slug: string;
+    fullName: string;
+    partyAbbreviation: string;
+    constituencyName: string;
+    stateName?: string;
+    score: number;
+    match_basis: string;
+  }>;
+}
+
+const ALLOWED_UPLOAD_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+function extractErrorMessage(errField: LiveScanOutput['error']): string {
+  if (!errField) return 'Could not process the submitted poster.';
+  if (typeof errField === 'string') return errField;
+  return errField.message || 'Could not process the submitted poster.';
 }
 
 export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPolitician }) => {
@@ -62,6 +84,25 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
     if (!file) return;
     setMode('upload');
     setScanOutput(null);
+
+    if (!ALLOWED_UPLOAD_MIME.has(file.type.toLowerCase())) {
+      setPreviewUrl(null);
+      setScanOutput({
+        success: false,
+        error: `Unsupported file type "${file.type || 'unknown'}". Upload a JPEG, PNG, or WebP poster image.`
+      });
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setPreviewUrl(null);
+      setScanOutput({
+        success: false,
+        error: 'Image exceeds the 5 MB upload limit. Please compress or crop the poster photo and retry.'
+      });
+      return;
+    }
+
     const localUrl = URL.createObjectURL(file);
     setPreviewUrl(localUrl);
     setScanning(true);
@@ -137,9 +178,12 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               capture="environment"
               className="hidden"
+              onClick={e => {
+                (e.target as HTMLInputElement).value = '';
+              }}
               onChange={e => handleFileSelected(e.target.files?.[0])}
             />
             <button
@@ -176,6 +220,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
             {ALL_POSTERS.map(poster => (
               <button
                 key={poster.id}
+                type="button"
                 onClick={() => {
                   setMode('sample');
                   setSelectedPosterId(poster.id);
@@ -192,6 +237,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
 
             {mode === 'sample' && (
               <button
+                type="button"
                 onClick={() =>
                   setSimulatedConfidenceMode(
                     simulatedConfidenceMode === 'high' ? 'uncertain' : 'high'
@@ -424,35 +470,51 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
               <div className="bg-[var(--card)] border border-rose-500/30 rounded-xl p-6 space-y-3 shadow-xs">
                 <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="w-5 h-5" />
-                  <h3 className="text-base font-bold font-serif-civic">Poster Scan Error</h3>
+                  <h3 className="text-base font-bold font-serif-civic">Poster Upload Validation / Scan Error</h3>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-                  {scanOutput.error || 'Could not process the uploaded image.'}
+                  {extractErrorMessage(scanOutput.error)}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold cursor-pointer"
-                >
-                  Try Another Poster Photo
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3.5 py-1.5 rounded bg-[var(--ink)] text-[var(--canvas)] font-mono-data text-xs font-semibold cursor-pointer"
+                  >
+                    Upload Valid JPEG / PNG / WebP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode('text')}
+                    className="px-3.5 py-1.5 rounded bg-[var(--gov-navy)] text-white font-mono-data text-xs font-semibold cursor-pointer"
+                  >
+                    Enter Visible Poster Text
+                  </button>
+                </div>
               </div>
             ) : (mode === 'upload' || mode === 'text') && scanOutput && !scanOutput.guardrail_passed ? (
               <div className="bg-[var(--card)] border border-amber-500/30 rounded-xl p-6 space-y-4 shadow-xs">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-[var(--accent-amber)]" />
                   <h3 className="text-base font-bold text-[var(--ink)] font-serif-civic">
-                    Guardrail Triggered — Confidence {scanOutput.confidence_score ?? 0}% (&lt;70% Threshold)
+                    {scanOutput.status === 'AMBIGUOUS_CONFIRMATION_REQUIRED'
+                      ? `Confirmation Required — Confidence ${scanOutput.confidence_score ?? 0}%`
+                      : `Unable to Identify Candidate (${scanOutput.confidence_score ?? 0}% Confidence)`}
                   </h3>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                   {scanOutput.visual_notes ||
-                    'No indexed Indian elected representative met our 70% verified identification threshold in this submission. NetaLens never guesses or fabricates a candidate match.'}
+                    'No indexed Indian elected representative met our 72% verified identification threshold in this submission. NetaLens never guesses a candidate from filenames or falls back to a default politician.'}
                 </p>
+                {scanOutput.separation_notice && (
+                  <p className="text-[11px] font-mono-data text-[var(--muted)] bg-[var(--subtle)] px-3 py-2 rounded border border-[var(--border)]">
+                    {scanOutput.separation_notice}
+                  </p>
+                )}
                 {scanOutput.candidate_suggestions && scanOutput.candidate_suggestions.length > 0 && (
                   <div className="space-y-2 pt-2 border-t border-[var(--border)]">
                     <p className="text-[11px] font-mono-data uppercase text-[var(--muted)]">
-                      Confirm a Verified Representative Directly:
+                      Computed Candidate Suggestions (Explicit User Confirmation Required):
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {scanOutput.candidate_suggestions.slice(0, 4).map(pol => (
@@ -473,7 +535,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                             onClick={() => onSelectPolitician(pol)}
                             className="px-2.5 py-1 text-xs font-mono-data bg-[var(--gov-navy)] text-white rounded font-semibold shrink-0 cursor-pointer"
                           >
-                            Open
+                            Confirm
                           </button>
                         </div>
                       ))}
@@ -500,7 +562,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                     onClick={() => setMode('sample')}
                     className="px-3 py-1.5 rounded bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] font-mono-data text-xs cursor-pointer"
                   >
-                    Return to Sample Hoardings
+                    Return to Sample Illustrations
                   </button>
                 </div>
               </div>
@@ -537,6 +599,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                           </div>
                         </div>
                         <button
+                          type="button"
                           onClick={() => {
                             setSimulatedConfidenceMode('high');
                             onSelectPolitician(pol);
@@ -596,6 +659,7 @@ export const PosterSimulator: React.FC<PosterSimulatorProps> = ({ onSelectPoliti
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => onSelectPolitician(activePolitician)}
                       className="px-3.5 py-1.5 text-xs font-semibold font-mono-data bg-[var(--ink)] text-[var(--canvas)] rounded hover:opacity-90 inline-flex items-center gap-1 shrink-0 transition-linear-fast shadow-xs cursor-pointer"
                     >

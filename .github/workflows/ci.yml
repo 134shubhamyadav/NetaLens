@@ -1,0 +1,43 @@
+name: NetaLens CI — Data Integrity, Tests & Production Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Strict Data-Quality Audit Pipeline
+        run: python3 scripts/audit_data_quality.py --strict
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run dependency vulnerability audit
+        run: bun audit
+
+      - name: TypeScript typecheck
+        run: bun run --filter=netalens-frontend lint
+
+      - name: Run automated unit & security tests
+        run: bun test frontend/tests/netalens.test.ts
+
+      - name: Production Next.js build
+        run: bun run --filter=netalens-frontend build

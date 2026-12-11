@@ -8,8 +8,52 @@ export type DataIntegrityState =
 
 export type VerificationStatus = 
   | 'VERIFIED'            // Audited against primary PDF affidavit / official gazette / authenticated PRS record
-  | 'PARTIALLY_VERIFIED'  // Cross-referenced via secondary aggregator awaiting specific schedule audit
+  | 'PARTIALLY_VERIFIED'  // Roster/seat verified or cross-referenced via secondary aggregator awaiting specific schedule audit
+  | 'OUTDATED'            // Verified for a prior election cycle whose statutory term has ended (historical record)
   | 'UNVERIFIED';         // Unconfirmed claim / not published by authoritative tracker
+
+export type FactVerificationStatus =
+  | 'verified'
+  | 'unverified'
+  | 'disputed'
+  | 'outdated'
+  | 'unavailable';
+
+export type SourceType = 'primary' | 'secondary';
+
+export type RecordLifecycleStatus =
+  | 'ACTIVE'
+  | 'VACANT'
+  | 'HISTORICAL_TERM_ENDED'
+  | 'PLACEHOLDER_UNVERIFIED';
+
+export interface SourceRegistryEntry {
+  id: string;
+  name: string;
+  publisher: string;
+  url: string;
+  sourceType: SourceType;
+  license: string;
+  commercialUseAllowed: boolean;
+  retrievalDate: string;
+  coverageScope: string;
+  notes: string;
+}
+
+export interface VerifiedFact<T = string | number> {
+  field: string;
+  value: T | null;
+  formattedDisplay: string;
+  unit?: string;
+  asOfDate: string | null;
+  sourceName: string;
+  sourceType: SourceType;
+  sourceUrl: string | null;
+  documentReference: string | null;
+  retrievedAt: string;
+  verificationStatus: FactVerificationStatus;
+  notes?: string;
+}
 
 export type LegislativeChamber = 
   | 'LOK_SABHA'
@@ -60,6 +104,7 @@ export interface FinancialRecord {
   movableAssetsSpouse: TraceableMetric<number>;
   immovableAssetsSelf: TraceableMetric<number>;
   immovableAssetsSpouse: TraceableMetric<number>;
+  totalAssetsSpouse?: TraceableMetric<number>;
   totalLiabilitiesSelf: TraceableMetric<number>;
   totalLiabilitiesSpouse: TraceableMetric<number>;
   primaryIncomeSource: TraceableMetric<string>;
@@ -147,6 +192,8 @@ export interface PoliticianProfile {
   affidavitFilingDate: string;
   lastAuditedDate: string;
   profileVerificationStatus: VerificationStatus;
+  recordStatus?: RecordLifecycleStatus;
+  termCycleNote?: string;
   isDemonstrationPilotRecord: boolean;
   verificationAuditSummary: string;
 }

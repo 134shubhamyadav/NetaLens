@@ -1,0 +1,141 @@
+{
+  "generated_at_utc": "2026-12-10T06:21:08.841965+00:00",
+  "constitutional_roster": {
+    "total_rows": 5325,
+    "by_chamber": {
+      "LS": 543,
+      "RS": 233,
+      "MLA": 4123,
+      "MLC": 426
+    },
+    "vacant_seats_count": 55,
+    "missing_district_count": 1313,
+    "placeholder_mla_seats_count": 10,
+    "placeholder_mla_seats_sample": [
+      {
+        "index": 1378,
+        "state": "Bihar",
+        "seat": "Bihar Assembly Seat 242",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 1379,
+        "state": "Bihar",
+        "seat": "Bihar Assembly Seat 243",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 2314,
+        "state": "Karnataka",
+        "seat": "Karnataka Assembly Seat 224",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 3686,
+        "state": "Rajasthan",
+        "seat": "Rajasthan Assembly Seat 200",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 3952,
+        "state": "Tamil Nadu",
+        "seat": "Tamil Nadu Assembly Seat 234",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4530,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 399",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4531,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 400",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4532,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 401",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4533,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 402",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4534,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 403",
+        "name": "Vacant Seat (Pending By-Election)"
+      }
+    ],
+    "duplicate_ls_vs_seat_assignments_count": 0,
+    "duplicate_ls_vs_seat_assignments_sample": [],
+    "duplicate_member_name_same_chamber_state_count": 14
+  },
+  "nagarsevaks_roster": {
+    "total_rows": 1943,
+    "by_election_cycle": {
+      "2020–2025": 125,
+      "2020–2026": 150,
+      "2021–2026": 348,
+      "2022–2027": 499,
+      "2023–2028": 128,
+      "2024–2029": 4,
+      "2025–2030": 126,
+      "2026–2031": 563
+    },
+    "expired_historical_term_count": 125,
+    "missing_district_count": 0,
+    "missing_party_count": 0,
+    "duplicate_ward_slot_count": 1
+  },
+  "ulb_datasets": {
+    "ulb_directory_total": 2560,
+    "municipal_corporations_in_directory": 288,
+    "municipal_corporations_dedicated_file_total": 288,
+    "reconciliation_gap": 0,
+    "missing_from_corporations_file_count": 0,
+    "missing_from_corporations_file": [],
+    "extra_in_corporations_file_count": 0,
+    "malformed_rows_count": 0,
+    "malformed_rows": [],
+    "zero_wards_count": 0,
+    "null_wards_count": 1117,
+    "missing_election_year_count": 1803,
+    "future_election_year_count": 0,
+    "future_election_rows_sample": []
+  },
+  "code_integrity_checks": {
+    "has_55_45_spouse_split": false,
+    "has_fabricated_attendance_defaults": false,
+    "has_fabricated_debates_defaults": false,
+    "has_fabricated_questions_defaults": false,
+    "has_missing_bills_as_declared_zero": false,
+    "has_unavailable_spouse_liabilities_as_declared_zero": false,
+    "substitutes_state_for_missing_district": false,
+    "marks_not_reported_metric_as_verified": false,
+    "scanner_uses_filename_for_matching": false
+  },
+  "data_quality_summary": {
+    "score": 93,
+    "max_score": 100,
+    "critical_fabrication_flags": 0,
+    "deductions": [
+      {
+        "rule": "upstream_missing_districts_in_roster",
+        "penalty": 4,
+        "severity": "INFO"
+      },
+      {
+        "rule": "historical_expired_ulb_cycles_present",
+        "penalty": 3,
+        "severity": "INFO"
+      }
+    ]
+  }
+}

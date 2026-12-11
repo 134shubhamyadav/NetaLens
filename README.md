@@ -1,56 +1,68 @@
-# NetaLens (नेता लेंस)
+# NetaLens — Independent Indian Civic & Public-Representative Registry
 
-> **"Don't just see the poster. Know the person."**  
-> AI-powered civic-tech platform for Indian voters. Snap a campaign poster, identify the politician, and get a verified public report card based on official election affidavits and parliamentary records.
+**Disclaimer:** NetaLens is an independent, non-partisan civic-information platform. It is **not** an official website of the Government of India, the Election Commission of India (ECI), Parliament of India, or any State Election Commission.
 
----
-
-## 🏛️ Project Overview
-
-In Indian elections, street corners and highways are covered with political banners. Ordinary voters often lack immediate, accessible context on the candidates' declared assets, educational background, pending criminal cases, and legislative attendance.
-
-NetaLens solves this:
-- **Scan Poster:** Upload or snap a photo of any political banner.
-- **Identify Politician:** AI vision + OCR detects names, party symbols, and faces.
-- **Verified Report Card:** Instantly browse verified data from ECI affidavits, ADR/MyNeta, and PRS records.
-- **Candidate Comparison:** Compare two candidates side-by-side with zero political bias or voting recommendations.
-- **Bilingual AI Explanations:** Understand complex legal sections in simple English and Hindi.
+NetaLens organizes public electoral rosters, Form 26 affidavit summaries, Urban Local Body (ULB) directories, and source citations across all 28 States and 8 Union Territories under a strict **Zero-Fabrication & Zero-Winner Standard**.
 
 ---
 
-## 🚀 Quick Start (Phase 1 — Frontend Landing Page)
+## Key Capabilities & Data Integrity Standards
 
-### Prerequisites
-- Node.js (v18.0.0 or higher)
-- npm or pnpm
+- **Strict Nullability (Zero Fabrication):** Missing values are explicitly represented as `null` (`NOT_REPORTED_BY_SOURCE` / `Not available`) and never coerced to `0`, `₹0`, or estimated percentage splits.
+- **Field-Level Provenance (`VerifiedFact` & `SourceRegistry`):** Every record distinguishes primary statutory portals (ECI, Digital Sansad, NeVA, SECs, MoHUA, MoPR) from secondary research trackers (PRS Legislative Research) and clearly labels records as `VERIFIED`, `PARTIALLY_VERIFIED`, `OUTDATED` (e.g., ended `2020–2025` municipal terms), or `UNVERIFIED` (e.g., unindexed placeholder seats or generic portal references).
+- **Honest Campaign Poster Scanner:** Validates uploaded images via MIME type, file extension, binary magic-byte header signature (JPEG/PNG/WebP), and 5 MB size cap. **Never** matches candidates from filenames and **never** falls back to a default politician when OCR fails or confidence is below 72%.
+- **Smooth State → District → Ward Navigation:** Interactive Urban Local Bodies explorer with smooth enter/exit transitions when switching between state district grids and ward-level Nagarsevak lists (`prefers-reduced-motion` compliant).
+- **Zero-Winner Standard:** Side-by-side comparisons display parallel disclosures without partisan scores, grades, or rankings. Pending criminal cases are always distinguished from judicial convictions.
 
-### Frontend Setup
+---
+
+## Architecture
+
+- **`frontend/` (Next.js 16 + React 19 + Tailwind CSS + Bun):** Public portal pages, static audited registries, and Next.js `/api/v1/*` route handlers.
+- **`backend/` (FastAPI + Async SQLAlchemy):** Optional relational API service with hardened CORS, security headers, authenticated ingestion trigger, and magic-byte validated poster scanner.
+- **`scripts/`:**
+  - `scripts/audit_data_quality.py`: Reproducible data-quality validation pipeline outputting `docs/data-quality-report.json` (`--strict` mode enforced in CI).
+  - `scripts/clean_reconcile_ulb_data.py`: Reproducible ULB cleaning, quarantine, and corporation reconciliation pipeline reading from untouched raw snapshots in `data_snapshots/raw_2026-12-09/`.
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env.local` (never commit secrets):
+
 ```bash
-cd frontend
-npm install
-npm run dev
-```
+# Optional: enables server-side live Vision OCR on /api/v1/scan/poster and contextual civic prose
+GEMINI_API_KEY=
 
-Visit [http://localhost:3000](http://localhost:3000) to view the landing page.
-
----
-
-## 📁 Repository Structure
-
-```
-NetaLens/
-├── PROJECT.md          # Complete project vision and master context
-├── ROADMAP.md          # 8-phase execution roadmap and progress tracker
-├── ARCHITECTURE.md     # System design, data flow, and tech stack
-├── DATABASE.md         # Normalized PostgreSQL schema and ERD
-├── DATA_SOURCES.md     # Verification protocols and official sources
-├── README.md           # Setup and developer documentation
-├── frontend/           # Next.js 14 App Router, TypeScript, Tailwind CSS
-└── backend/            # Python FastAPI backend (Phase 2)
+# Optional: enables authenticated POST /api/v1/ingestion/trigger (fails closed 503 if empty)
+NETALENS_ADMIN_TOKEN=
 ```
 
 ---
 
-## ⚖️ Civic Neutrality & Legal Disclaimer
+## Development, Testing & Verification
 
-NetaLens is an independent, non-partisan civic-tech initiative. It does not endorse, favor, or oppose any political party, candidate, or coalition. All displayed metrics are sourced directly from publicly accessible documents submitted by candidates to the Election Commission of India (ECI) or published by official legislative secretariats.
+```bash
+# 1. Install dependencies
+bun install
+
+# 2. Run strict data-quality audit
+python3 scripts/audit_data_quality.py --strict
+
+# 3. Run automated unit, data-integrity & security tests
+bun test frontend/tests/netalens.test.ts
+
+# 4. Typecheck & build production bundle
+bun run --filter=netalens-frontend lint
+bun run --filter=netalens-frontend build
+
+# 5. Start development server on port 3000
+bun run dev
+```
+
+---
+
+## Licensing, Attribution & Audit Reports
+
+- Application code and third-party datasets are governed by separate terms. See [`DATA_LICENSES.md`](./DATA_LICENSES.md) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) before redistributing any dataset.
+- Full repository audit, before/after data repair metrics, and release readiness scorecard: [`docs/AUDIT_AND_RELEASE_REPORT.md`](./docs/AUDIT_AND_RELEASE_REPORT.md).

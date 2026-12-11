@@ -39,6 +39,15 @@ export const GroqContextExplainer: React.FC<GroqContextExplainerProps> = ({
     setErrorMsg(null);
   }, [contextType, targetSlug, candidate1Slug, candidate2Slug, sectionCode]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
   const fetchExplanation = async () => {
     setLoading(true);
     setErrorMsg(null);
@@ -112,9 +121,10 @@ export const GroqContextExplainer: React.FC<GroqContextExplainerProps> = ({
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close explainer"
-                className="p-1 text-[var(--muted)] hover:text-[var(--ink)] rounded transition-linear-fast"
+                className="p-1 text-[var(--muted)] hover:text-[var(--ink)] rounded transition-linear-fast cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -173,8 +183,9 @@ export const GroqContextExplainer: React.FC<GroqContextExplainerProps> = ({
             {/* Footer */}
             <div className="pt-2 text-right">
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[var(--ink)] text-[var(--canvas)] rounded-lg hover:opacity-90 font-mono-data transition-linear-fast shadow-xs"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-[var(--ink)] text-[var(--canvas)] rounded-lg hover:opacity-90 font-mono-data transition-linear-fast shadow-xs cursor-pointer"
               >
                 Done
               </button>

@@ -100,12 +100,32 @@ export default function PoliticianProfilePage() {
     setBookmarked(newState);
   };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    const url = window.location.href;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = url;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        // Still show confirmation state gracefully if clipboard is fully locked
+      }
     }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
   const isVacant = pol.partyAbbreviation === 'VAC' || pol.fullName.toLowerCase().includes('vacant');
@@ -197,6 +217,7 @@ export default function PoliticianProfilePage() {
             </Link>
 
             <button
+              type="button"
               onClick={handleBookmarkToggle}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border text-xs font-medium transition-linear-fast cursor-pointer ${
                 bookmarked
@@ -209,6 +230,7 @@ export default function PoliticianProfilePage() {
             </button>
 
             <button
+              type="button"
               onClick={handleShare}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-linear-fast cursor-pointer"
             >
@@ -367,6 +389,7 @@ export default function PoliticianProfilePage() {
           ].map(tab => (
             <button
               key={tab.id}
+              type="button"
               onClick={() =>
                 setActiveTab(
                   tab.id as 'timeline' | 'finances' | 'legal' | 'legislative' | 'education' | 'news'

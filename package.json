@@ -10,5 +10,8 @@
     "build": "npm run build --workspace=netalens-frontend",
     "start": "npm run start --workspace=netalens-frontend",
     "lint": "npm run lint --workspace=netalens-frontend"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
   }
 }

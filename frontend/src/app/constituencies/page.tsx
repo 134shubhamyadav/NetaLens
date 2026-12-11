@@ -167,6 +167,7 @@ function ConstituenciesExplorerInner() {
           {/* Mode Toggle */}
           <div className="flex items-center gap-1.5 self-start lg:self-end bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] text-xs shrink-0">
             <button
+              type="button"
               onClick={() => setActiveMode('states')}
               className={`px-3 py-1.5 rounded-md transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 font-medium ${
                 activeMode === 'states'
@@ -178,6 +179,7 @@ function ConstituenciesExplorerInner() {
               <span>States, Districts &amp; Places (36)</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveMode('seats')}
               className={`px-3 py-1.5 rounded-md transition-linear-fast cursor-pointer inline-flex items-center gap-1.5 font-medium ${
                 activeMode === 'seats'
@@ -350,6 +352,7 @@ function ConstituenciesExplorerInner() {
                   <span>Filter Leaders in {focusedState.code}</span>
                 </Link>
                 <button
+                  type="button"
                   onClick={() => setSelectedStateName('ALL')}
                   className="px-3 py-2 rounded-lg bg-[var(--subtle)] border border-[var(--border)] text-[var(--ink)] font-mono-data text-xs cursor-pointer"
                 >

@@ -7,10 +7,12 @@ export interface MunicipalCorporationRecord {
   city: string;
   district: string;
   state: string;
-  wards: number;
-  population: string;
-  lastElection: string;
-  rulingParty: string;
+  wards: number | null;
+  population: string | null;
+  lastElection: string | null;
+  scheduledElection?: string;
+  rulingParty: string | null;
+  dataStatus?: 'COMPLETE' | 'INCOMPLETE';
 }
 
 export interface UrbanLocalBodyRecord {
@@ -18,9 +20,11 @@ export interface UrbanLocalBodyRecord {
   type: 'Municipal Corporation' | 'Municipal Council' | 'Nagar Panchayat' | string;
   district: string;
   state: string;
-  wards: number;
-  lastElection: string;
-  rulingParty: string;
+  wards: number | null;
+  lastElection: string | null;
+  scheduledElection?: string;
+  rulingParty: string | null;
+  dataStatus?: 'COMPLETE' | 'INCOMPLETE';
 }
 
 export interface OfficialDistrictRecord {

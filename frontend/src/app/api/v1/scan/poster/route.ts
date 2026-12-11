@@ -1,247 +1,528 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ALL_POLITICIANS,
-  DEEP_AUDITED_POLITICIANS,
   getPoliticianBySlug
 } from '@/data/allIndiaRegistry';
 import { PoliticianProfile } from '@/types/politician';
 import { getGeminiClient, NETALENS_GEMINI_MODEL } from '@/lib/gemini';
+import {
+  apiError,
+  checkRateLimit,
+  MAX_POSTER_UPLOAD_BYTES,
+  validatePosterImageUpload
+} from '@/lib/apiSecurity';
 
-function matchPoliticianFromTokens(rawText: string) {
-  const clean = rawText
+export const runtime = 'nodejs';
+
+export type PosterScanStatus =
+  | 'MATCHED'
+  | 'AMBIGUOUS_CONFIRMATION_REQUIRED'
+  | 'UNABLE_TO_IDENTIFY';
+
+export interface RankedCandidateSuggestion {
+  politician: PoliticianProfile;
+  score: number;
+  match_basis: string;
+}
+
+const MAX_POSTER_TEXT_LENGTH = 2000;
+const CONFIDENCE_MATCH_THRESHOLD = 72;
+const AMBIGUITY_MARGIN_THRESHOLD = 10;
+
+const COMMON_STOPWORDS = new Set([
+  'vote',
+  'for',
+  'india',
+  'indian',
+  'party',
+  'election',
+  'campaign',
+  'poster',
+  'ward',
+  'mla',
+  'mp',
+  'mlc',
+  'shri',
+  'smt',
+  'dr',
+  'hon',
+  'honble',
+  'minister',
+  'chief',
+  'prime',
+  'sabha',
+  'lok',
+  'vidhan',
+  'rajya',
+  'parishad',
+  'municipal',
+  'corporation',
+  'council',
+  'the',
+  'and',
+  'of',
+  'in',
+  'to',
+  'from'
+]);
+
+/**
+ * Pure deterministic entity matcher over OCR or manually entered poster text.
+ * SECURITY & INTEGRITY INVARIANTS:
+ * 1. NEVER accepts or inspects an uploaded filename.
+ * 2. NEVER returns an uncomputed fallback politician (e.g. SAMPLE_POLITICIANS[0]).
+ * 3. Separates confident single matches from ambiguous collisions requiring user confirmation.
+ */
+export function matchPoliticianFromPosterText(
+  rawText: string,
+  partyHint = '',
+  constituencyHint = ''
+): {
+  status: PosterScanStatus;
+  confidenceScore: number;
+  matchedPolitician: PoliticianProfile | null;
+  suggestions: RankedCandidateSuggestion[];
+  tokens: string[];
+  notes: string;
+} {
+  const combined = `${rawText || ''} ${partyHint || ''} ${constituencyHint || ''}`.trim();
+  const normCombined = combined
     .toLowerCase()
-    .replace(/\.(jpg|jpeg|png|webp|gif|pdf)$/i, ' ')
-    .replace(/[_-]+/g, ' ')
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^a-z0-9\u0900-\u0D7F\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  if (!clean || clean.length < 2) return null;
+  if (!normCombined) {
+    return {
+      status: 'UNABLE_TO_IDENTIFY',
+      confidenceScore: 0,
+      matchedPolitician: null,
+      suggestions: [],
+      tokens: [],
+      notes:
+        'No readable candidate name, party, or constituency text was extracted. NetaLens never guesses an identity when text is missing.'
+    };
+  }
 
-  const stopWords = new Set([
-    'img',
-    'image',
-    'photo',
-    'poster',
-    'banner',
-    'campaign',
-    'scan',
-    'screenshot',
-    'whatsapp',
-    'px',
-    'hd',
-    'election',
-    '2024',
-    '2025',
-    '2026',
-    'india',
-    'mp',
-    'mla',
-    'mlc',
-    'ward',
-    'shri',
-    'smt',
-    'dr',
-    'ji',
-    'vote',
-    'for'
-  ]);
-  const tokens = clean.split(' ').filter(t => t.length >= 3 && !stopWords.has(t));
-  if (tokens.length === 0) return null;
+  const allTokens = normCombined
+    .split(' ')
+    .filter(t => t.length >= 2 && !COMMON_STOPWORDS.has(t));
 
-  const scored: { pol: PoliticianProfile; score: number; matched: string[] }[] = [];
+  if (allTokens.length === 0) {
+    return {
+      status: 'UNABLE_TO_IDENTIFY',
+      confidenceScore: 0,
+      matchedPolitician: null,
+      suggestions: [],
+      tokens: [],
+      notes:
+        'Only generic campaign terms were detected without an identifiable candidate name or constituency.'
+    };
+  }
+
+  const normPartyHint = partyHint.toLowerCase().trim();
+  const normSeatHint = constituencyHint.toLowerCase().trim();
+
+  const scored: RankedCandidateSuggestion[] = [];
 
   for (const pol of ALL_POLITICIANS) {
-    const full = pol.fullName.toLowerCase();
-    const consti = pol.constituencyName.toLowerCase();
-    const party = pol.partyAbbreviation.toLowerCase();
-    const state = (pol.stateName || '').toLowerCase();
-    const slugWords = pol.slug.replace(/-/g, ' ');
+    if (pol.recordStatus === 'VACANT' || pol.recordStatus === 'PLACEHOLDER_UNVERIFIED') {
+      continue;
+    }
+
+    const fullLower = pol.fullName.toLowerCase();
+    const vernLower = (pol.vernacularName || '').toLowerCase();
+    const nameTokens = fullLower
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length >= 2);
+    const constLower = pol.constituencyName.toLowerCase();
+    const partyAbbr = pol.partyAbbreviation.toLowerCase();
+    const partyName = pol.partyName.toLowerCase();
+    const districtLower = (pol.districtName || '').toLowerCase();
+    const stateLower = (pol.stateName || '').toLowerCase();
+    const cityLower = (pol.cityOrPlace || '').toLowerCase();
 
     let score = 0;
-    const matched: string[] = [];
+    const reasons: string[] = [];
 
-    if (clean.includes(full) || full.includes(clean)) {
-      score += 94;
-      matched.push(pol.fullName);
-    } else if (clean.includes(slugWords)) {
-      score += 90;
-      matched.push(pol.fullName);
+    if (fullLower.length >= 5 && normCombined.includes(fullLower)) {
+      score += 74;
+      reasons.push('Exact full name match');
+    } else if (vernLower.length >= 3 && vernLower !== fullLower && normCombined.includes(vernLower)) {
+      score += 74;
+      reasons.push('Exact native-script name match');
     } else {
-      const nameParts = full.split(/\s+/).filter(w => w.length >= 3);
-      let nameHits = 0;
-      for (const tok of tokens) {
-        if (nameParts.some(np => np === tok || np.startsWith(tok))) {
-          nameHits += 1;
-          matched.push(tok);
-        }
-      }
-      if (nameHits >= 2) {
-        score += 82;
-      } else if (nameHits === 1 && tokens.some(t => consti.includes(t) || state.includes(t))) {
-        score += 78;
-      } else if (nameHits === 1) {
-        score += 48;
+      const matchedNameTokens = nameTokens.filter(nt =>
+        allTokens.some(t => t === nt || (t.length >= 4 && nt.startsWith(t)))
+      );
+      if (matchedNameTokens.length >= 2) {
+        const ratio = matchedNameTokens.length / Math.max(nameTokens.length, 1);
+        score += Math.round(45 + ratio * 25);
+        reasons.push(`Matched name tokens: ${matchedNameTokens.join(', ')}`);
+      } else if (matchedNameTokens.length === 1 && matchedNameTokens[0].length >= 5) {
+        // Single surname/token alone can NEVER auto-match (>=72) without strong corroboration
+        score += 34;
+        reasons.push(`Single name token: ${matchedNameTokens[0]}`);
       }
     }
 
-    if (tokens.some(t => consti.includes(t))) {
-      score += 12;
-      matched.push(pol.constituencyName);
-    }
-    if (tokens.some(t => party === t)) {
-      score += 8;
-      matched.push(pol.partyAbbreviation);
+    // Require at least some name evidence before adding geographic/party corroboration
+    if (score === 0) continue;
+
+    if (
+      (constLower.length >= 4 && normCombined.includes(constLower)) ||
+      (normSeatHint.length >= 3 && constLower.includes(normSeatHint))
+    ) {
+      score += 18;
+      reasons.push(`Constituency corroboration (${pol.constituencyName})`);
+    } else if (
+      (districtLower.length >= 4 && normCombined.includes(districtLower)) ||
+      (cityLower.length >= 4 && normCombined.includes(cityLower))
+    ) {
+      score += 11;
+      reasons.push(`Location corroboration (${pol.districtName || pol.cityOrPlace})`);
+    } else if (stateLower.length >= 4 && normCombined.includes(stateLower)) {
+      score += 6;
+      reasons.push(`State corroboration (${pol.stateName})`);
     }
 
-    if (score >= 45) {
-      scored.push({ pol, score: Math.min(97, score), matched: Array.from(new Set(matched)) });
+    if (
+      (partyAbbr.length >= 2 && allTokens.includes(partyAbbr)) ||
+      (partyName.length >= 5 && normCombined.includes(partyName)) ||
+      (normPartyHint.length >= 2 &&
+        (partyAbbr === normPartyHint || partyName.includes(normPartyHint)))
+    ) {
+      score += 10;
+      reasons.push(`Party corroboration (${pol.partyAbbreviation})`);
+    }
+
+    const cappedScore = Math.min(97, score);
+    if (cappedScore >= 42) {
+      scored.push({
+        politician: pol,
+        score: cappedScore,
+        match_basis: reasons.join(' · ')
+      });
     }
   }
 
   scored.sort((a, b) => b.score - a.score);
-  return {
-    best: scored[0] || null,
-    suggestions: scored.slice(0, 6).map(s => s.pol)
-  };
-}
+  const topSuggestions = scored.slice(0, 5);
 
-function buildUnifiedScanResponse(args: {
-  matchedPolitician: PoliticianProfile | null;
-  confidenceScore: number;
-  extractedText: string;
-  detectedName?: string | null;
-  detectedParty?: string | null;
-  detectedArea?: string | null;
-  ocrTokens: string[];
-  reasoning: string;
-  suggestions: PoliticianProfile[];
-  model: string;
-}) {
-  const guardrailPassed = Boolean(args.matchedPolitician && args.confidenceScore >= 70);
-  const pol = guardrailPassed ? args.matchedPolitician : null;
+  if (topSuggestions.length === 0) {
+    return {
+      status: 'UNABLE_TO_IDENTIFY',
+      confidenceScore: 0,
+      matchedPolitician: null,
+      suggestions: [],
+      tokens: allTokens.slice(0, 14),
+      notes:
+        'No indexed Indian representative matched the extracted text. Try entering the full candidate name plus constituency or state.'
+    };
+  }
+
+  const best = topSuggestions[0];
+  const second = topSuggestions[1];
+  const isCloseCollision =
+    Boolean(second) &&
+    best.score - second.score < AMBIGUITY_MARGIN_THRESHOLD &&
+    second.score >= 48;
+
+  if (best.score >= CONFIDENCE_MATCH_THRESHOLD && !isCloseCollision) {
+    return {
+      status: 'MATCHED',
+      confidenceScore: best.score,
+      matchedPolitician: best.politician,
+      suggestions: topSuggestions,
+      tokens: allTokens.slice(0, 14),
+      notes: `Matched via text extraction (${best.match_basis}). Verify identity against the linked official ECI / SEC source before relying on political facts.`
+    };
+  }
+
+  if (best.score >= 45) {
+    return {
+      status: 'AMBIGUOUS_CONFIRMATION_REQUIRED',
+      confidenceScore: best.score,
+      matchedPolitician: null,
+      suggestions: topSuggestions,
+      tokens: allTokens.slice(0, 14),
+      notes: isCloseCollision
+        ? 'Multiple indexed representatives matched closely. Explicit user confirmation is required before displaying a political dossier.'
+        : 'Partial text evidence did not meet the 72% auto-identification threshold. Review candidate suggestions below or supply full name and constituency.'
+    };
+  }
 
   return {
-    success: true,
-    status: guardrailPassed ? 'MATCH_FOUND' : 'GUARDRAIL_BLOCKED_LOW_CONFIDENCE',
-    guardrail_passed: guardrailPassed,
-    confidence_score: args.confidenceScore,
-    extracted_text: args.extractedText,
-    detected_candidate_name:
-      pol?.fullName || args.detectedName || 'Unconfirmed (Below 70% Guardrail)',
-    detected_party: pol?.partyAbbreviation || args.detectedParty || 'Not Identified',
-    detected_symbol: pol?.partySymbolName || args.detectedParty || 'Pending Verification',
-    detected_area:
-      pol
-        ? `${pol.constituencyName}, ${pol.stateName || 'India'}`
-        : args.detectedArea || 'India',
-    detected_state: pol?.stateName || args.detectedArea || 'India',
-    ocr_tokens: args.ocrTokens,
-    matched_tokens: args.ocrTokens,
-    visual_notes: args.reasoning,
-    vision_reasoning: args.reasoning,
-    politician: pol,
-    matched_politician: pol,
-    candidate_suggestions:
-      args.suggestions.length > 0 ? args.suggestions : DEEP_AUDITED_POLITICIANS.slice(0, 6),
-    model: args.model
+    status: 'UNABLE_TO_IDENTIFY',
+    confidenceScore: best.score,
+    matchedPolitician: null,
+    suggestions: [],
+    tokens: allTokens.slice(0, 14),
+    notes:
+      'Confidence was too low to suggest a reliable candidate match. NetaLens does not fabricate matches when identification fails.'
   };
 }
 
 export async function POST(request: NextRequest) {
+  // 1. Sliding-window rate limiting (30 scans / minute per IP)
+  const rl = checkRateLimit(request, 'scan-poster', 30, 60_000);
+  if (!rl.allowed) {
+    return apiError(
+      'RATE_LIMIT_EXCEEDED',
+      'Too many poster scan requests. Please wait before trying again.',
+      429,
+      { retry_after_seconds: rl.retryAfterSec },
+      { 'Retry-After': String(rl.retryAfterSec || 60) }
+    );
+  }
+
   try {
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-    const posterText = ((formData.get('poster_text') as string | null) || '').trim();
+    const contentType = request.headers.get('content-type') || '';
+    let base64Image = '';
+    let mimeType = '';
+    let posterText = '';
 
-    if (!file && !posterText) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'No campaign poster image or poster text provided.'
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const file = formData.get('file');
+      const textField = formData.get('poster_text');
+
+      if (typeof textField === 'string') {
+        posterText = textField.trim().slice(0, MAX_POSTER_TEXT_LENGTH);
+      }
+
+      if (file && file instanceof File) {
+        if (file.size > MAX_POSTER_UPLOAD_BYTES) {
+          return apiError(
+            'FILE_TOO_LARGE',
+            `Uploaded image exceeds the ${Math.round(MAX_POSTER_UPLOAD_BYTES / (1024 * 1024))} MB limit.`,
+            413
+          );
+        }
+        const arrayBuf = await file.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuf);
+        const validation = validatePosterImageUpload({
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          bytes
+        });
+        if (!validation.valid) {
+          const status =
+            validation.code === 'FILE_TOO_LARGE'
+              ? 413
+              : validation.code === 'UNSUPPORTED_MEDIA_TYPE' ||
+                  validation.code === 'UNSUPPORTED_FILE_EXTENSION'
+                ? 415
+                : 400;
+          return apiError(validation.code || 'INVALID_UPLOAD', validation.reason || 'Invalid image upload.', status);
+        }
+        base64Image = Buffer.from(bytes).toString('base64');
+        mimeType = validation.detectedFormat === 'png'
+          ? 'image/png'
+          : validation.detectedFormat === 'webp'
+          ? 'image/webp'
+          : 'image/jpeg';
+      }
+    } else if (contentType.includes('application/json')) {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object') {
+        return apiError('INVALID_JSON', 'Request body must be valid JSON.', 400);
+      }
+      if (typeof body.poster_text === 'string') {
+        posterText = body.poster_text.trim().slice(0, MAX_POSTER_TEXT_LENGTH);
+      }
+      if (typeof body.image_base64 === 'string' && body.image_base64.trim()) {
+        const cleanedB64 = body.image_base64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '').trim();
+        const decoded = Buffer.from(cleanedB64, 'base64');
+        const declaredMime = typeof body.mime_type === 'string' ? body.mime_type : 'image/jpeg';
+        const extFromMime =
+          declaredMime === 'image/png'
+            ? '.png'
+            : declaredMime === 'image/webp'
+            ? '.webp'
+            : '.jpg';
+        const validation = validatePosterImageUpload({
+          fileName: `upload${extFromMime}`,
+          mimeType: declaredMime,
+          sizeBytes: decoded.length,
+          bytes: new Uint8Array(decoded)
+        });
+        if (!validation.valid) {
+          const status =
+            validation.code === 'FILE_TOO_LARGE'
+              ? 413
+              : validation.code === 'UNSUPPORTED_MEDIA_TYPE'
+                ? 415
+                : 400;
+          return apiError(validation.code || 'INVALID_UPLOAD', validation.reason || 'Invalid base64 image.', status);
+        }
+        base64Image = cleanedB64;
+        mimeType = declaredMime;
+      }
+    } else {
+      return apiError(
+        'UNSUPPORTED_CONTENT_TYPE',
+        'Send multipart/form-data (file or poster_text) or application/json.',
+        415
+      );
+    }
+
+    if (!base64Image && !posterText) {
+      return apiError(
+        'MISSING_INPUT',
+        'Provide either a validated JPEG/PNG/WebP poster image (file) or transcribed poster text (poster_text).',
+        400
+      );
+    }
+
+    // 2. If only poster_text was submitted (no image), resolve strictly via deterministic text matching
+    if (!base64Image && posterText) {
+      const resolved = matchPoliticianFromPosterText(posterText);
+      return NextResponse.json({
+        success: true,
+        status: resolved.status,
+        guardrail_passed: resolved.status === 'MATCHED',
+        requires_user_confirmation: resolved.status === 'AMBIGUOUS_CONFIRMATION_REQUIRED',
+        ocr_engine_status: 'MANUAL_TEXT_INPUT',
+        confidence_score: resolved.confidenceScore,
+        confidence_methodology:
+          'Deterministic token overlap over user-submitted poster text (name, constituency, state, party). Filenames are never used.',
+        extracted_ocr: {
+          candidate_name: resolved.matchedPolitician?.fullName || null,
+          party: resolved.matchedPolitician?.partyName || null,
+          symbol: resolved.matchedPolitician?.partySymbolName || null,
+          area: resolved.matchedPolitician?.constituencyName || null,
+          slogans: [],
+          tokens: resolved.tokens,
+          raw_text: posterText
         },
-        { status: 400 }
-      );
+        detected_candidate_name: resolved.matchedPolitician?.fullName || 'Unidentified',
+        detected_party: resolved.matchedPolitician?.partyName || 'Unidentified',
+        detected_symbol: resolved.matchedPolitician?.partySymbolName || 'Unidentified',
+        detected_area: resolved.matchedPolitician?.constituencyName || 'Unidentified',
+        extracted_slogans: [],
+        ocr_tokens: resolved.tokens,
+        visual_notes: resolved.notes,
+        matched_politician: resolved.matchedPolitician,
+        candidate_suggestions: resolved.suggestions.map(s => s.politician),
+        ranked_suggestions: resolved.suggestions.map(s => ({
+          slug: s.politician.slug,
+          fullName: s.politician.fullName,
+          partyAbbreviation: s.politician.partyAbbreviation,
+          constituencyName: s.politician.constituencyName,
+          stateName: s.politician.stateName,
+          score: s.score,
+          match_basis: s.match_basis
+        })),
+        separation_notice:
+          'Text extraction is separate from verified public records. Always confirm the official ECI / SEC source links on the representative profile.'
+      });
     }
 
-    // Mode 1: Direct Poster Text / Slogan / Name resolution across ALL 7,276 representatives
-    if (posterText && !file) {
-      const res = matchPoliticianFromTokens(posterText);
-      const best = res?.best || null;
-      return NextResponse.json(
-        buildUnifiedScanResponse({
-          matchedPolitician: best?.pol || null,
-          confidenceScore: best ? best.score : 32,
-          extractedText: posterText,
-          detectedName: best?.pol.fullName || null,
-          detectedParty: best?.pol.partyAbbreviation || null,
-          detectedArea: best ? `${best.pol.constituencyName}, ${best.pol.stateName}` : 'India',
-          ocrTokens: best?.matched?.length ? best.matched : posterText.split(/\s+/).slice(0, 8),
-          reasoning:
-            best && best.score >= 70
-              ? `Matched poster text against NetaLens All-India Registry (${ALL_POLITICIANS.length.toLocaleString('en-IN')} verified records): ${best.pol.fullName} (${best.pol.partyAbbreviation}, ${best.pol.constituencyName}, ${best.pol.stateName}).`
-              : 'Submitted poster text did not cross the 70% strict entity resolution threshold. Include a fuller candidate name, party abbreviation, or constituency below.',
-          suggestions: res?.suggestions || [],
-          model: 'NetaLens Registry Entity Resolver (7,276 Verified Records)'
-        })
-      );
-    }
-
-    const mimeType = file!.type || 'image/jpeg';
-    const fileName = file!.name || '';
-
-    // Mode 2 Fallback when GEMINI_API_KEY is absent: inspect filename/text hints & enforce 70% guardrail cleanly
+    // 3. Image upload path: requires server-side vision OCR (GEMINI_API_KEY).
+    // NEVER infer identity from file.name and NEVER fall back to a default politician!
     if (!process.env.GEMINI_API_KEY) {
-      const combinedHint = [posterText, fileName].filter(Boolean).join(' ');
-      const res = matchPoliticianFromTokens(combinedHint);
-      const best = res?.best || null;
+      // If user also typed explicit poster_text alongside the image, match ONLY on poster_text (never filename)
+      if (posterText) {
+        const resolved = matchPoliticianFromPosterText(posterText);
+        return NextResponse.json({
+          success: true,
+          status: resolved.status,
+          guardrail_passed: resolved.status === 'MATCHED',
+          requires_user_confirmation: resolved.status === 'AMBIGUOUS_CONFIRMATION_REQUIRED',
+          ocr_engine_status: 'VISION_OCR_UNAVAILABLE_USED_MANUAL_TEXT',
+          confidence_score: resolved.confidenceScore,
+          extracted_ocr: {
+            candidate_name: resolved.matchedPolitician?.fullName || null,
+            party: resolved.matchedPolitician?.partyName || null,
+            symbol: resolved.matchedPolitician?.partySymbolName || null,
+            area: resolved.matchedPolitician?.constituencyName || null,
+            slogans: [],
+            tokens: resolved.tokens,
+            raw_text: posterText
+          },
+          detected_candidate_name: resolved.matchedPolitician?.fullName || 'Unidentified',
+          detected_party: resolved.matchedPolitician?.partyName || 'Unidentified',
+          detected_symbol: resolved.matchedPolitician?.partySymbolName || 'Unidentified',
+          detected_area: resolved.matchedPolitician?.constituencyName || 'Unidentified',
+          extracted_slogans: [],
+          ocr_tokens: resolved.tokens,
+          visual_notes: `Image validated ephemerally (never stored), but server vision OCR is not configured. Resolved strictly from your manual poster text — ${resolved.notes}`,
+          matched_politician: resolved.matchedPolitician,
+          candidate_suggestions: resolved.suggestions.map(s => s.politician),
+          ranked_suggestions: resolved.suggestions.map(s => ({
+            slug: s.politician.slug,
+            fullName: s.politician.fullName,
+            partyAbbreviation: s.politician.partyAbbreviation,
+            constituencyName: s.politician.constituencyName,
+            stateName: s.politician.stateName,
+            score: s.score,
+            match_basis: s.match_basis
+          })),
+          separation_notice:
+            'Image OCR is currently unavailable on this server; only explicitly supplied text was evaluated.'
+        });
+      }
 
-      return NextResponse.json(
-        buildUnifiedScanResponse({
-          matchedPolitician: best?.pol || null,
-          confidenceScore: best ? best.score : 38,
-          extractedText:
-            posterText ||
-            `Image received (${fileName || 'poster upload'}, ${Math.max(1, Math.round(file!.size / 1024))} KB).`,
-          detectedName: best?.pol.fullName || null,
-          detectedParty: best?.pol.partyAbbreviation || null,
-          detectedArea: best ? `${best.pol.constituencyName}, ${best.pol.stateName}` : 'India',
-          ocrTokens: best?.matched?.length ? best.matched : [fileName || 'uploaded-poster'],
-          reasoning:
-            best && best.score >= 70
-              ? `Matched uploaded campaign media against NetaLens All-India Registry: ${best.pol.fullName} (${best.pol.partyAbbreviation}, ${best.pol.constituencyName}).`
-              : 'Live optical OCR requires GEMINI_API_KEY on the server, so NetaLens enforced the 70% Guardrail instead of guessing. Use the "Match by Poster Text" tab right above or confirm a verified leader below.',
-          suggestions: res?.suggestions || [],
-          model: 'NetaLens Guardrail Fallback (Local Registry)'
-        })
-      );
+      return NextResponse.json({
+        success: true,
+        status: 'UNABLE_TO_IDENTIFY' as PosterScanStatus,
+        guardrail_passed: false,
+        requires_user_confirmation: false,
+        ocr_engine_status: 'VISION_OCR_NOT_CONFIGURED',
+        confidence_score: 0,
+        extracted_ocr: {
+          candidate_name: null,
+          party: null,
+          symbol: null,
+          area: null,
+          slogans: [],
+          tokens: [],
+          raw_text: ''
+        },
+        detected_candidate_name: 'Unable to identify (OCR unavailable)',
+        detected_party: 'Unknown',
+        detected_symbol: 'Unknown',
+        detected_area: 'Unknown',
+        extracted_slogans: [],
+        ocr_tokens: [],
+        visual_notes:
+          'Image binary format was validated ephemerally in memory, but server-side vision OCR is not configured in this environment. NetaLens never guesses a candidate from a filename or returns a default politician. Use "Match by Poster Text" to transcribe visible banner text.',
+        matched_politician: null,
+        candidate_suggestions: [],
+        ranked_suggestions: [],
+        separation_notice:
+          'Zero identity assumptions made. Transcribe visible text from the poster to query the registry safely.'
+      });
     }
 
-    // Mode 3: Live Gemini Vision OCR + 7,276-record entity resolution
-    const bytes = await file!.arrayBuffer();
-    const base64Data = Buffer.from(bytes).toString('base64');
-
-    const knownCandidatesIndex = DEEP_AUDITED_POLITICIANS.map(
-      p => `${p.slug} | ${p.fullName} | ${p.partyAbbreviation} | ${p.constituencyName}, ${p.stateName}`
-    ).join('\n');
-
-    const prompt = `You are NetaLens Vision, an Indian electoral poster and banner OCR & civic entity resolver.
-Analyze the uploaded campaign poster image and identify the Indian politician, party, constituency, and extracted text (English / Hindi / regional scripts transliterated).
-
-Prominent Deep-Audited Registry Leaders (slug | Name | Party | Constituency, State):
-${knownCandidatesIndex}
-
-Return ONLY valid JSON matching this exact schema (no markdown fences):
+    // 4. Live Vision OCR extraction (extracts ONLY visible text/party/constituency — does NOT assert verified ECI facts)
+    const prompt = `You are an optical character recognition (OCR) extractor for Indian political campaign posters.
+Extract ONLY what is visibly printed in the image. Do NOT guess or fabricate names that are not visibly present.
+Return ONLY strict JSON with these keys:
 {
-  "extracted_text": "Key text, slogans, names, constituency, and party visible on the poster",
-  "detected_name": "Full name of the politician detected or null",
-  "detected_party": "Party abbreviation or name detected or null",
-  "detected_state": "Indian State or UT detected or null",
-  "matched_slug": "Exact slug from the list above if clearly matched, otherwise null",
-  "confidence_score": 0,
-  "matched_tokens": ["token1", "token2"],
-  "reasoning": "Brief factual justification of visual/text cues"
+  "visible_candidate_name": "exact printed candidate name if legible, else null",
+  "visible_party": "exact printed party name or abbreviation if legible, else null",
+  "visible_symbol": "visible party symbol if clearly recognizable, else null",
+  "visible_area": "printed constituency, ward, city, or state if legible, else null",
+  "extracted_slogans": ["up to 4 printed slogans or headings"],
+  "ocr_tokens": ["up to 15 individual visible text tokens"],
+  "ocr_legibility_score": 0 to 100 integer representing text legibility only (NOT identity certainty),
+  "visual_notes": "1 concise neutral sentence describing what text/symbols were legible or why text was unreadable"
 }`;
+
+    let parsedOcr: {
+      visible_candidate_name?: string | null;
+      visible_party?: string | null;
+      visible_symbol?: string | null;
+      visible_area?: string | null;
+      extracted_slogans?: string[];
+      ocr_tokens?: string[];
+      ocr_legibility_score?: number;
+      visual_notes?: string;
+    } | null = null;
 
     try {
       const ai = getGeminiClient();
@@ -249,17 +530,12 @@ Return ONLY valid JSON matching this exact schema (no markdown fences):
         model: NETALENS_GEMINI_MODEL,
         contents: [
           {
-            role: 'user',
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data
-                }
-              }
-            ]
-          }
+            inlineData: {
+              data: base64Image,
+              mimeType
+            }
+          },
+          prompt
         ],
         config: {
           temperature: 0.1,
@@ -267,95 +543,127 @@ Return ONLY valid JSON matching this exact schema (no markdown fences):
         }
       });
 
-      const rawText = response.text?.trim() || '{}';
-      let parsed: {
-        extracted_text?: string;
-        detected_name?: string | null;
-        detected_party?: string | null;
-        detected_state?: string | null;
-        matched_slug?: string | null;
-        confidence_score?: number;
-        matched_tokens?: string[];
-        reasoning?: string;
-      } = {};
-
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
+      const rawJson = (response.text || '').trim();
+      const matchJson = rawJson.match(/\{[\s\S]*\}/);
+      if (matchJson) {
+        parsedOcr = JSON.parse(matchJson[0]);
       }
-
-      let matchedPolitician = parsed.matched_slug
-        ? getPoliticianBySlug(parsed.matched_slug) || null
-        : null;
-      let suggestions: PoliticianProfile[] = [];
-
-      if (!matchedPolitician && (parsed.detected_name || parsed.extracted_text)) {
-        const broad = matchPoliticianFromTokens(
-          [
-            parsed.detected_name || '',
-            parsed.detected_party || '',
-            parsed.detected_state || '',
-            parsed.extracted_text || ''
-          ].join(' ')
-        );
-        suggestions = broad?.suggestions || [];
-        if (broad?.best && broad.best.score >= 70) {
-          matchedPolitician = broad.best.pol;
-        }
-      }
-
-      const confidenceScore =
-        typeof parsed.confidence_score === 'number'
-          ? Math.max(0, Math.min(100, Math.round(parsed.confidence_score)))
-          : matchedPolitician
-            ? 84
-            : 35;
-
-      return NextResponse.json(
-        buildUnifiedScanResponse({
-          matchedPolitician,
-          confidenceScore,
-          extractedText: parsed.extracted_text || 'Text extraction inconclusive.',
-          detectedName: parsed.detected_name,
-          detectedParty: parsed.detected_party,
-          detectedArea: parsed.detected_state,
-          ocrTokens: parsed.matched_tokens || [],
-          reasoning: parsed.reasoning || 'Multimodal visual & OCR analysis completed.',
-          suggestions: matchedPolitician ? [matchedPolitician, ...suggestions] : suggestions,
-          model: NETALENS_GEMINI_MODEL
-        })
-      );
     } catch {
-      const combinedHint = [posterText, fileName].filter(Boolean).join(' ');
-      const res = matchPoliticianFromTokens(combinedHint);
-      const best = res?.best || null;
-
-      return NextResponse.json(
-        buildUnifiedScanResponse({
-          matchedPolitician: best?.pol || null,
-          confidenceScore: best ? best.score : 36,
-          extractedText: posterText || `Uploaded image (${fileName || 'poster'}).`,
-          detectedName: best?.pol.fullName || null,
-          detectedParty: best?.pol.partyAbbreviation || null,
-          detectedArea: best ? `${best.pol.constituencyName}, ${best.pol.stateName}` : 'India',
-          ocrTokens: best?.matched || [],
-          reasoning:
-            'Live vision OCR unavailable; 70% Guardrail applied. Use the "Match by Poster Text" tab or select a candidate below.',
-          suggestions: res?.suggestions || [],
-          model: 'NetaLens Guardrail Fallback'
-        })
-      );
+      return NextResponse.json({
+        success: true,
+        status: 'UNABLE_TO_IDENTIFY' as PosterScanStatus,
+        guardrail_passed: false,
+        requires_user_confirmation: false,
+        ocr_engine_status: 'VISION_OCR_ERROR',
+        confidence_score: 0,
+        extracted_ocr: {
+          candidate_name: null,
+          party: null,
+          symbol: null,
+          area: null,
+          slogans: [],
+          tokens: [],
+          raw_text: ''
+        },
+        detected_candidate_name: 'Unable to identify',
+        detected_party: 'Unknown',
+        detected_symbol: 'Unknown',
+        detected_area: 'Unknown',
+        extracted_slogans: [],
+        ocr_tokens: [],
+        visual_notes:
+          'Vision OCR could not process this image cleanly. Try a clearer photo or enter visible text manually via "Match by Poster Text".',
+        matched_politician: null,
+        candidate_suggestions: [],
+        ranked_suggestions: [],
+        separation_notice:
+          'OCR extraction failed; NetaLens did not guess or return a fallback representative.'
+      });
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unable to scan poster image.';
-    return NextResponse.json(
-      {
-        success: false,
-        error: message
+
+    const ocrName = parsedOcr?.visible_candidate_name || '';
+    const ocrParty = parsedOcr?.visible_party || '';
+    const ocrArea = parsedOcr?.visible_area || '';
+    const ocrTokens = Array.isArray(parsedOcr?.ocr_tokens) ? parsedOcr.ocr_tokens.slice(0, 15) : [];
+    const ocrSlogans = Array.isArray(parsedOcr?.extracted_slogans)
+      ? parsedOcr.extracted_slogans.slice(0, 4)
+      : [];
+
+    // Combine ONLY visibly extracted OCR text (+ optional user posterText) — NEVER filename!
+    const extractedCombined = [ocrName, ocrArea, ...ocrTokens, posterText]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    const resolved = matchPoliticianFromPosterText(extractedCombined, ocrParty, ocrArea);
+    const legibilityScore =
+      typeof parsedOcr?.ocr_legibility_score === 'number'
+        ? Math.min(100, Math.max(0, Math.round(parsedOcr.ocr_legibility_score)))
+        : null;
+
+    // Calibrate confidence conservatively against OCR legibility when available
+    const calibratedConfidence =
+      legibilityScore !== null && resolved.confidenceScore > 0
+        ? Math.min(resolved.confidenceScore, Math.round(resolved.confidenceScore * 0.75 + legibilityScore * 0.25))
+        : resolved.confidenceScore;
+
+    const finalStatus: PosterScanStatus =
+      resolved.status === 'MATCHED' && calibratedConfidence >= CONFIDENCE_MATCH_THRESHOLD
+        ? 'MATCHED'
+        : resolved.suggestions.length > 0 && calibratedConfidence >= 45
+          ? 'AMBIGUOUS_CONFIRMATION_REQUIRED'
+          : 'UNABLE_TO_IDENTIFY';
+
+    const matchedPol =
+      finalStatus === 'MATCHED' && resolved.matchedPolitician
+        ? getPoliticianBySlug(resolved.matchedPolitician.slug) || resolved.matchedPolitician
+        : null;
+
+    return NextResponse.json({
+      success: true,
+      status: finalStatus,
+      guardrail_passed: finalStatus === 'MATCHED',
+      requires_user_confirmation: finalStatus === 'AMBIGUOUS_CONFIRMATION_REQUIRED',
+      ocr_engine_status: 'VISION_OCR_COMPLETED',
+      confidence_score: calibratedConfidence,
+      ocr_legibility_score: legibilityScore,
+      extracted_ocr: {
+        candidate_name: ocrName || null,
+        party: ocrParty || null,
+        symbol: parsedOcr?.visible_symbol || null,
+        area: ocrArea || null,
+        slogans: ocrSlogans,
+        tokens: ocrTokens,
+        raw_text: extractedCombined
       },
-      { status: 400 }
+      detected_candidate_name: ocrName || 'Not legible',
+      detected_party: ocrParty || 'Not legible',
+      detected_symbol: parsedOcr?.visible_symbol || 'Not detected',
+      detected_area: ocrArea || 'Not legible',
+      extracted_slogans: ocrSlogans,
+      ocr_tokens: ocrTokens,
+      visual_notes:
+        parsedOcr?.visual_notes ||
+        resolved.notes,
+      matched_politician: matchedPol,
+      candidate_suggestions: resolved.suggestions.map(s => s.politician),
+      ranked_suggestions: resolved.suggestions.map(s => ({
+        slug: s.politician.slug,
+        fullName: s.politician.fullName,
+        partyAbbreviation: s.politician.partyAbbreviation,
+        constituencyName: s.politician.constituencyName,
+        stateName: s.politician.stateName,
+        score: s.score,
+        match_basis: s.match_basis
+      })),
+      separation_notice:
+        'OCR text extraction is strictly separated from verified political records. Always confirm the official ECI / SEC source links on the dossier.'
+    });
+  } catch {
+    return apiError(
+      'SCAN_INTERNAL_ERROR',
+      'Unable to process poster scan request safely.',
+      500
     );
   }
 }

@@ -75,43 +75,60 @@ export const GamificationTracker: React.FC<GamificationTrackerProps> = ({
   );
 };
 
+const memoryViewedProfiles = new Set<string>();
+const memoryBookmarks = new Set<string>();
+
 export function recordProfileView(slug: string) {
+  memoryViewedProfiles.add(slug);
   if (typeof window === 'undefined') return;
   try {
-    const existing = JSON.parse(localStorage.getItem('netalens-viewed-profiles') || '[]');
-    if (!existing.includes(slug)) {
+    const existing = JSON.parse(window.localStorage.getItem('netalens-viewed-profiles') || '[]');
+    if (Array.isArray(existing) && !existing.includes(slug)) {
       existing.push(slug);
-      localStorage.setItem('netalens-viewed-profiles', JSON.stringify(existing));
+      window.localStorage.setItem('netalens-viewed-profiles', JSON.stringify(existing));
     }
-  } catch {}
+  } catch {
+    // Fallback to in-memory set in restricted iframes
+  }
 }
 
 export function toggleBookmark(slug: string): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const existing: string[] = JSON.parse(localStorage.getItem('netalens-bookmarks') || '[]');
-    const index = existing.indexOf(slug);
-    let bookmarked = false;
-    if (index >= 0) {
-      existing.splice(index, 1);
-      bookmarked = false;
-    } else {
-      existing.push(slug);
-      bookmarked = true;
+  if (typeof window !== 'undefined') {
+    try {
+      const existing: string[] = JSON.parse(window.localStorage.getItem('netalens-bookmarks') || '[]');
+      const index = existing.indexOf(slug);
+      let bookmarked = false;
+      if (index >= 0) {
+        existing.splice(index, 1);
+        memoryBookmarks.delete(slug);
+        bookmarked = false;
+      } else {
+        existing.push(slug);
+        memoryBookmarks.add(slug);
+        bookmarked = true;
+      }
+      window.localStorage.setItem('netalens-bookmarks', JSON.stringify(existing));
+      return bookmarked;
+    } catch {
+      // Fallback to in-memory bookmark state when storage is blocked
     }
-    localStorage.setItem('netalens-bookmarks', JSON.stringify(existing));
-    return bookmarked;
-  } catch {
+  }
+  if (memoryBookmarks.has(slug)) {
+    memoryBookmarks.delete(slug);
     return false;
   }
+  memoryBookmarks.add(slug);
+  return true;
 }
 
 export function isBookmarked(slug: string): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const existing: string[] = JSON.parse(localStorage.getItem('netalens-bookmarks') || '[]');
-    return existing.includes(slug);
-  } catch {
-    return false;
+  if (typeof window !== 'undefined') {
+    try {
+      const existing: string[] = JSON.parse(window.localStorage.getItem('netalens-bookmarks') || '[]');
+      return Array.isArray(existing) && existing.includes(slug);
+    } catch {
+      // Fallback to in-memory bookmark state
+    }
   }
+  return memoryBookmarks.has(slug);
 }

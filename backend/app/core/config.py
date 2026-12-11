@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     
     # Database
     DATABASE_URL: str = f"sqlite+aiosqlite:///{DEFAULT_DB_PATH}"
+
+    # Administrative auth token (read from environment; empty disables admin endpoints fail-closed)
+    NETALENS_ADMIN_TOKEN: str = ""
     
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [

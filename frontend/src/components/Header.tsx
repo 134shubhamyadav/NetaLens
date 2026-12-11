@@ -32,9 +32,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem('netalens-font-scale') as FontScale | null;
-    if (saved === 'sm' || saved === 'md' || saved === 'lg') {
-      applyFontScale(saved);
+    try {
+      const saved = window.localStorage.getItem('netalens-font-scale') as FontScale | null;
+      if (saved === 'sm' || saved === 'md' || saved === 'lg') {
+        applyFontScale(saved);
+      }
+    } catch {
+      // Ignore storage failures in restricted iframes
     }
   }, []);
 

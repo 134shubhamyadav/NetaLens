@@ -70,7 +70,7 @@ function buildVerifiedRecord(seed: VerifiedRepresentativeSeed): PoliticianProfil
     sourcePageOrItem: item,
     declarationDate: seed.declarationDate,
     lastVerifiedDate: verifiedDate,
-    verificationStatus: 'VERIFIED' as const,
+    verificationStatus: 'UNVERIFIED' as const,
     notes
   });
 
@@ -113,7 +113,8 @@ function buildVerifiedRecord(seed: VerifiedRepresentativeSeed): PoliticianProfil
     primaryAffidavitDocTitle: seed.sourceDocTitle,
     affidavitFilingDate: seed.declarationDate,
     lastAuditedDate: verifiedDate,
-    profileVerificationStatus: 'VERIFIED',
+    profileVerificationStatus: 'PARTIALLY_VERIFIED',
+    recordStatus: 'ACTIVE',
     isDemonstrationPilotRecord: false,
     verificationAuditSummary: seed.verificationSummary,
     education: {
@@ -178,7 +179,7 @@ function buildVerifiedRecord(seed: VerifiedRepresentativeSeed): PoliticianProfil
       sourcePageOrItem: 'Official Electoral / Institutional Registry',
       declarationDate: seed.declarationDate,
       lastVerifiedDate: verifiedDate,
-      verificationStatus: 'VERIFIED'
+      verificationStatus: 'UNVERIFIED'
     },
     legislative: {
       chamber,
@@ -218,7 +219,7 @@ function buildVerifiedRecord(seed: VerifiedRepresentativeSeed): PoliticianProfil
       ),
       sourceDocTitle: seed.sourceDocTitle,
       sourceUrl: seed.sourceUrl,
-      verificationStatus: 'VERIFIED',
+      verificationStatus: 'UNVERIFIED',
       notes: seed.legislativeNote
     }
   };

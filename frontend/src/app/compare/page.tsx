@@ -197,6 +197,7 @@ function CompareContent() {
 
           <div className="sm:col-span-2 flex justify-center">
             <button
+              type="button"
               onClick={handleSwap}
               aria-label="Swap candidates"
               className="p-2.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition-linear-fast shadow-xs cursor-pointer"

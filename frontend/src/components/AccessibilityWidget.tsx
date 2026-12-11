@@ -10,25 +10,33 @@ export const AccessibilityWidget: React.FC = () => {
   const [isReducedMotion, setIsReducedMotion] = useState(false);
 
   useEffect(() => {
-    // Load persisted accessibility settings
-    const savedSize = localStorage.getItem('netalens-a11y-size');
-    const savedContrast = localStorage.getItem('netalens-a11y-contrast');
-    const savedMotion = localStorage.getItem('netalens-a11y-motion');
+    // Load persisted accessibility settings safely under iframe storage restrictions
+    try {
+      const savedSize = window.localStorage.getItem('netalens-a11y-size');
+      const savedContrast = window.localStorage.getItem('netalens-a11y-contrast');
+      const savedMotion = window.localStorage.getItem('netalens-a11y-motion');
 
-    if (savedSize === 'large' || savedSize === 'xlarge') {
-      applyFontSize(savedSize);
-    }
-    if (savedContrast === 'true') {
-      applyHighContrast(true);
-    }
-    if (savedMotion === 'true') {
-      applyReducedMotion(true);
+      if (savedSize === 'large' || savedSize === 'xlarge') {
+        applyFontSize(savedSize);
+      }
+      if (savedContrast === 'true') {
+        applyHighContrast(true);
+      }
+      if (savedMotion === 'true') {
+        applyReducedMotion(true);
+      }
+    } catch {
+      // Ignore storage access restrictions
     }
   }, []);
 
   const applyFontSize = (size: 'normal' | 'large' | 'xlarge') => {
     setFontSize(size);
-    localStorage.setItem('netalens-a11y-size', size);
+    try {
+      window.localStorage.setItem('netalens-a11y-size', size);
+    } catch {
+      // Ignore storage errors
+    }
     const root = document.documentElement;
     if (size === 'large') {
       root.style.fontSize = '112.5%';
@@ -41,7 +49,11 @@ export const AccessibilityWidget: React.FC = () => {
 
   const applyHighContrast = (enable: boolean) => {
     setIsHighContrast(enable);
-    localStorage.setItem('netalens-a11y-contrast', enable ? 'true' : 'false');
+    try {
+      window.localStorage.setItem('netalens-a11y-contrast', enable ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
     if (enable) {
       document.documentElement.classList.add('high-contrast');
     } else {
@@ -51,7 +63,11 @@ export const AccessibilityWidget: React.FC = () => {
 
   const applyReducedMotion = (enable: boolean) => {
     setIsReducedMotion(enable);
-    localStorage.setItem('netalens-a11y-motion', enable ? 'true' : 'false');
+    try {
+      window.localStorage.setItem('netalens-a11y-motion', enable ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
     if (enable) {
       document.documentElement.classList.add('reduce-motion');
     } else {
@@ -64,10 +80,11 @@ export const AccessibilityWidget: React.FC = () => {
       {/* Floating Accessibility Trigger Button */}
       <div className="fixed bottom-5 right-5 z-40">
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="UX4G Accessibility Settings"
           title="Accessibility Settings (Font size, contrast, motion)"
-          className="p-2.5 rounded-full bg-[var(--ink)] text-[var(--canvas)] hover:opacity-90 transition-linear-fast shadow-lg border border-[var(--border)] flex items-center gap-1.5 text-xs font-mono-data group"
+          className="p-2.5 rounded-full bg-[var(--ink)] text-[var(--canvas)] hover:opacity-90 transition-linear-fast shadow-lg border border-[var(--border)] flex items-center gap-1.5 text-xs font-mono-data group cursor-pointer"
         >
           <Eye className="w-4 h-4 text-[var(--accent-amber)] group-hover:scale-110 transition-transform" />
           <span className="hidden sm:inline font-semibold pr-1">Accessibility</span>
@@ -85,9 +102,10 @@ export const AccessibilityWidget: React.FC = () => {
               </h3>
             </div>
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close accessibility options"
-              className="p-1 text-[var(--muted)] hover:text-[var(--ink)] rounded"
+              className="p-1 text-[var(--muted)] hover:text-[var(--ink)] rounded cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -101,8 +119,9 @@ export const AccessibilityWidget: React.FC = () => {
               </label>
               <div className="grid grid-cols-3 gap-1.5 bg-[var(--subtle)] p-1 rounded-lg border border-[var(--border)]">
                 <button
+                  type="button"
                   onClick={() => applyFontSize('normal')}
-                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast ${
+                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast cursor-pointer ${
                     fontSize === 'normal'
                       ? 'bg-[var(--card)] text-[var(--ink)] font-bold shadow-2xs'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -111,8 +130,9 @@ export const AccessibilityWidget: React.FC = () => {
                   A (100%)
                 </button>
                 <button
+                  type="button"
                   onClick={() => applyFontSize('large')}
-                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast ${
+                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast cursor-pointer ${
                     fontSize === 'large'
                       ? 'bg-[var(--card)] text-[var(--ink)] font-bold shadow-2xs'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -121,8 +141,9 @@ export const AccessibilityWidget: React.FC = () => {
                   A+ (115%)
                 </button>
                 <button
+                  type="button"
                   onClick={() => applyFontSize('xlarge')}
-                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast ${
+                  className={`py-1 rounded font-mono-data text-xs transition-linear-fast cursor-pointer ${
                     fontSize === 'xlarge'
                       ? 'bg-[var(--card)] text-[var(--ink)] font-bold shadow-2xs'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -140,8 +161,11 @@ export const AccessibilityWidget: React.FC = () => {
                 <span className="text-[10px] text-[var(--muted)]">WCAG AAA contrast borders</span>
               </div>
               <button
+                type="button"
+                aria-label="Toggle High Contrast Mode"
+                aria-pressed={isHighContrast}
                 onClick={() => applyHighContrast(!isHighContrast)}
-                className={`w-10 h-5 rounded-full transition-colors relative p-0.5 border ${
+                className={`w-10 h-5 rounded-full transition-colors relative p-0.5 border cursor-pointer ${
                   isHighContrast
                     ? 'bg-[var(--accent-emerald)] border-[var(--accent-emerald)]'
                     : 'bg-[var(--subtle)] border-[var(--border)]'
@@ -162,8 +186,11 @@ export const AccessibilityWidget: React.FC = () => {
                 <span className="text-[10px] text-[var(--muted)]">Minimizes smooth animations</span>
               </div>
               <button
+                type="button"
+                aria-label="Toggle Reduced Motion"
+                aria-pressed={isReducedMotion}
                 onClick={() => applyReducedMotion(!isReducedMotion)}
-                className={`w-10 h-5 rounded-full transition-colors relative p-0.5 border ${
+                className={`w-10 h-5 rounded-full transition-colors relative p-0.5 border cursor-pointer ${
                   isReducedMotion
                     ? 'bg-[var(--accent-emerald)] border-[var(--accent-emerald)]'
                     : 'bg-[var(--subtle)] border-[var(--border)]'

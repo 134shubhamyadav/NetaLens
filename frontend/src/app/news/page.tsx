@@ -76,6 +76,7 @@ export default function NewsAndDebatesPage() {
           </div>
 
           <button
+            type="button"
             onClick={loadActivities}
             disabled={loading}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[var(--gov-navy)] hover:bg-[var(--gov-navy-hover)] rounded-md transition-linear-fast disabled:opacity-50 cursor-pointer"
@@ -100,6 +101,7 @@ export default function NewsAndDebatesPage() {
             ].map(cat => (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-mono-data transition-linear-fast cursor-pointer ${
                   selectedCategory === cat.id

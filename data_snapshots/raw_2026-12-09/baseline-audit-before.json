@@ -1,0 +1,348 @@
+{
+  "generated_at_utc": "2026-12-10T06:11:13.769852+00:00",
+  "constitutional_roster": {
+    "total_rows": 5325,
+    "by_chamber": {
+      "LS": 543,
+      "RS": 233,
+      "MLA": 4123,
+      "MLC": 426
+    },
+    "vacant_seats_count": 55,
+    "missing_district_count": 1313,
+    "placeholder_mla_seats_count": 10,
+    "placeholder_mla_seats_sample": [
+      {
+        "index": 1378,
+        "state": "Bihar",
+        "seat": "Bihar Assembly Seat 242",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 1379,
+        "state": "Bihar",
+        "seat": "Bihar Assembly Seat 243",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 2314,
+        "state": "Karnataka",
+        "seat": "Karnataka Assembly Seat 224",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 3686,
+        "state": "Rajasthan",
+        "seat": "Rajasthan Assembly Seat 200",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 3952,
+        "state": "Tamil Nadu",
+        "seat": "Tamil Nadu Assembly Seat 234",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4530,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 399",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4531,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 400",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4532,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 401",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4533,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 402",
+        "name": "Vacant Seat (Pending By-Election)"
+      },
+      {
+        "index": 4534,
+        "state": "Uttar Pradesh",
+        "seat": "Uttar Pradesh Assembly Seat 403",
+        "name": "Vacant Seat (Pending By-Election)"
+      }
+    ],
+    "duplicate_ls_vs_seat_assignments_count": 0,
+    "duplicate_ls_vs_seat_assignments_sample": [],
+    "duplicate_member_name_same_chamber_state_count": 14
+  },
+  "nagarsevaks_roster": {
+    "total_rows": 1943,
+    "by_election_cycle": {
+      "2020–2025": 125,
+      "2020–2026": 150,
+      "2021–2026": 348,
+      "2022–2027": 499,
+      "2023–2028": 128,
+      "2024–2029": 4,
+      "2025–2030": 126,
+      "2026–2031": 563
+    },
+    "expired_historical_term_count": 125,
+    "missing_district_count": 0,
+    "missing_party_count": 0,
+    "duplicate_ward_slot_count": 1
+  },
+  "ulb_datasets": {
+    "ulb_directory_total": 2564,
+    "municipal_corporations_in_directory": 290,
+    "municipal_corporations_dedicated_file_total": 279,
+    "reconciliation_gap": 11,
+    "missing_from_corporations_file_count": 11,
+    "missing_from_corporations_file": [
+      [
+        "bihar",
+        "municipal corporations"
+      ],
+      [
+        "chhattisgarh",
+        "municipalcorporations"
+      ],
+      [
+        "maharashtra",
+        "bhiwandi-nizampur city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "chandrapur city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "jalgaon city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "jalna city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "latur city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "nanded-waghala city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "parbhani city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "sangli, miraj and kupwad city municipal corporation"
+      ],
+      [
+        "maharashtra",
+        "vasai-virar city municipal corporation"
+      ]
+    ],
+    "extra_in_corporations_file_count": 0,
+    "malformed_rows_count": 5,
+    "malformed_rows": [
+      {
+        "index": 1148,
+        "name": "Municipal Corporations",
+        "district": "Bihar",
+        "state": "Bihar",
+        "type": "Municipal Corporation"
+      },
+      {
+        "index": 1152,
+        "name": "Municipal Council",
+        "district": "Bihar",
+        "state": "Bihar",
+        "type": "Municipal Council"
+      },
+      {
+        "index": 1156,
+        "name": "Nagar Panchayat",
+        "district": "Bihar",
+        "state": "Bihar",
+        "type": "Nagar Panchayat"
+      },
+      {
+        "index": 1412,
+        "name": "Buxar Municipal Council",
+        "district": "district",
+        "state": "Bihar",
+        "type": "Municipal Council"
+      },
+      {
+        "index": 2563,
+        "name": "Municipalcorporations",
+        "district": "District",
+        "state": "Chhattisgarh",
+        "type": "Municipal Corporation"
+      }
+    ],
+    "zero_wards_count": 1121,
+    "null_wards_count": 0,
+    "missing_election_year_count": 1794,
+    "future_election_year_count": 13,
+    "future_election_rows_sample": [
+      {
+        "index": 165,
+        "name": "Bhubaneswar Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 166,
+        "name": "Kataka Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 167,
+        "name": "Rourkela Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 168,
+        "name": "Berhampur Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 169,
+        "name": "Sambalpur Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 170,
+        "name": "Puri Municipal Corporation",
+        "state": "Odisha",
+        "lastElection": "2027"
+      },
+      {
+        "index": 260,
+        "name": "Kolkata Municipal Corporation",
+        "state": "West Bengal",
+        "lastElection": "2027"
+      },
+      {
+        "index": 261,
+        "name": "Howrah Municipal Corporation",
+        "state": "West Bengal",
+        "lastElection": "2027"
+      },
+      {
+        "index": 262,
+        "name": "Durgapur Municipal Corporation",
+        "state": "West Bengal",
+        "lastElection": "2027"
+      },
+      {
+        "index": 263,
+        "name": "Asansol Municipal Corporation",
+        "state": "West Bengal",
+        "lastElection": "2027"
+      }
+    ]
+  },
+  "code_integrity_checks": {
+    "has_55_45_spouse_split": true,
+    "has_fabricated_attendance_defaults": true,
+    "has_fabricated_debates_defaults": true,
+    "has_fabricated_questions_defaults": true,
+    "has_missing_bills_as_declared_zero": true,
+    "has_unavailable_spouse_liabilities_as_declared_zero": true,
+    "substitutes_state_for_missing_district": true,
+    "marks_not_reported_metric_as_verified": true,
+    "scanner_uses_filename_for_matching": true
+  },
+  "data_quality_summary": {
+    "score": 0,
+    "max_score": 100,
+    "critical_fabrication_flags": 9,
+    "deductions": [
+      {
+        "rule": "has_55_45_spouse_split",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "has_fabricated_attendance_defaults",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "has_fabricated_debates_defaults",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "has_fabricated_questions_defaults",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "has_missing_bills_as_declared_zero",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "has_unavailable_spouse_liabilities_as_declared_zero",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "substitutes_state_for_missing_district",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "marks_not_reported_metric_as_verified",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "scanner_uses_filename_for_matching",
+        "penalty": 8,
+        "severity": "CRITICAL"
+      },
+      {
+        "rule": "malformed_ulb_rows",
+        "penalty": 10,
+        "severity": "HIGH"
+      },
+      {
+        "rule": "corporation_count_mismatch",
+        "penalty": 6,
+        "severity": "HIGH"
+      },
+      {
+        "rule": "zero_wards_instead_of_null",
+        "penalty": 6,
+        "severity": "MEDIUM"
+      },
+      {
+        "rule": "future_last_election_year",
+        "penalty": 4,
+        "severity": "MEDIUM"
+      },
+      {
+        "rule": "upstream_missing_districts_in_roster",
+        "penalty": 4,
+        "severity": "INFO"
+      },
+      {
+        "rule": "historical_expired_ulb_cycles_present",
+        "penalty": 3,
+        "severity": "INFO"
+      }
+    ]
+  }
+}

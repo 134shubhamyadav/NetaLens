@@ -30,9 +30,15 @@ import {
   tokenizeSearchQuery
 } from '@/data/allIndiaRegistry';
 import { PoliticianAvatar } from '@/components/PoliticianAvatar';
-import { AnimatedCounter } from '@/components/MotionPrimitives';
+import { AnimatedCounter, AnimatedTransitionPanel } from '@/components/MotionPrimitives';
 
 type ExplorerViewMode = 'drilldown' | 'ulbs' | 'census';
+
+const staggerCardClass = (index: number) =>
+  `animate-gov-stagger-card gov-stagger-card-${Math.min(index, 11)}`;
+
+const staggerRowClass = (index: number) =>
+  `animate-gov-stagger-row gov-stagger-row-${Math.min(index, 15)}`;
 
 export default function UrbanLocalBodiesPage() {
   const allNagarsevaks = useMemo(() => getPoliticiansByCategory('NAGARSEVAK'), []);
@@ -255,7 +261,7 @@ export default function UrbanLocalBodiesPage() {
         u.state.toLowerCase().includes(q) ||
         u.type.toLowerCase().includes(q)
       );
-    }).sort((a, b) => a.state.localeCompare(b.state) || b.wards - a.wards || a.name.localeCompare(b.name));
+    }).sort((a, b) => a.state.localeCompare(b.state) || (b.wards ?? -1) - (a.wards ?? -1) || a.name.localeCompare(b.name));
   }, [ulbSearch, ulbTypeFilter, ulbStateFilter]);
 
   const totalUlbPages = Math.max(1, Math.ceil(filteredULBs.length / ULBS_PER_PAGE));
@@ -333,7 +339,7 @@ export default function UrbanLocalBodiesPage() {
 
             {/* 4 Key KPI Summary Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[var(--border)]">
-              <div className="p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+              <div className={`p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(0)}`}>
                 <span className="text-xs text-[var(--muted)] block">Sanctioned Ward Positions</span>
                 <div className="text-xl sm:text-2xl font-serif-civic font-bold text-[var(--gov-navy)] tabular-nums mt-0.5">
                   <AnimatedCounter value={TOTAL_NATIONAL_ULB_WARDS} />
@@ -343,7 +349,7 @@ export default function UrbanLocalBodiesPage() {
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+              <div className={`p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(1)}`}>
                 <span className="text-xs text-[var(--muted)] block">Verified Serving Representatives</span>
                 <div className="text-xl sm:text-2xl font-serif-civic font-bold text-[var(--gov-green)] tabular-nums mt-0.5">
                   <AnimatedCounter value={allNagarsevaks.length} />
@@ -353,7 +359,7 @@ export default function UrbanLocalBodiesPage() {
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+              <div className={`p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(2)}`}>
                 <span className="text-xs text-[var(--muted)] block">All-India Official Districts</span>
                 <div className="text-xl sm:text-2xl font-serif-civic font-bold text-[var(--ink)] tabular-nums mt-0.5">
                   <AnimatedCounter value={ALL_INDIA_DISTRICTS_789.length} />
@@ -363,7 +369,7 @@ export default function UrbanLocalBodiesPage() {
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+              <div className={`p-3.5 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(3)}`}>
                 <span className="text-xs text-[var(--muted)] block">Catalogued Named ULBs</span>
                 <div className="text-xl sm:text-2xl font-serif-civic font-bold text-[var(--ink)] tabular-nums mt-0.5">
                   <AnimatedCounter value={URBAN_LOCAL_BODIES_DIRECTORY.length} />
@@ -411,7 +417,7 @@ export default function UrbanLocalBodiesPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {COMPLETED_WARD_ROSTERS.map(item => {
+            {COMPLETED_WARD_ROSTERS.map((item, idx) => {
               const isSelected =
                 selectedState === item.state &&
                 (item.scope === 'CHAIRPERSONS_STATEWIDE'
@@ -423,10 +429,10 @@ export default function UrbanLocalBodiesPage() {
                   key={`${item.state}-${item.ulbName}`}
                   type="button"
                   onClick={() => handleJumpToCompletedRoster(item.state, item.ulbName, item.scope)}
-                  className={`text-left p-3.5 rounded-lg border transition-linear-fast cursor-pointer space-y-1.5 ${
+                  className={`text-left p-3.5 rounded-lg border transition-linear-fast cursor-pointer space-y-1.5 ${staggerCardClass(idx)} ${
                     isSelected
                       ? 'bg-[var(--gov-navy)] text-white border-[var(--gov-navy)] shadow-xs'
-                      : 'bg-[var(--subtle)] hover:bg-[var(--card)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--gov-navy)]'
+                      : 'gov-card-hover bg-[var(--subtle)] hover:bg-[var(--card)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--gov-navy)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono-data">
@@ -501,7 +507,7 @@ export default function UrbanLocalBodiesPage() {
 
         {/* VIEW 1: STATE -> ALL OFFICIAL DISTRICTS -> WARD-BY-WARD COUNCILLORS */}
         {viewMode === 'drilldown' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-gov-panel">
             {/* Left Rail: All India + All 36 States & UTs */}
             <aside className="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
               <div className="p-4 border-b border-[var(--border)] space-y-2.5 bg-[var(--subtle)]">
@@ -560,14 +566,14 @@ export default function UrbanLocalBodiesPage() {
                   </div>
                 </button>
 
-                {statesList.map(st => {
+                {statesList.map((st, idx) => {
                   const isSelected = st.state === selectedState;
                   return (
                     <button
                       key={st.state}
                       type="button"
                       onClick={() => handleSelectState(st.state)}
-                      className={`w-full text-left px-4 py-3 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      className={`w-full text-left px-4 py-3 flex items-center justify-between gap-2 transition-colors cursor-pointer ${staggerRowClass(idx)} ${
                         isSelected
                           ? 'bg-[var(--gov-navy)] text-white'
                           : 'hover:bg-[var(--subtle)] text-[var(--ink)]'
@@ -613,9 +619,13 @@ export default function UrbanLocalBodiesPage() {
 
             {/* Right Main Panel */}
             <div ref={rosterSectionRef} className="lg:col-span-8 space-y-5">
-              {/* Selected State Summary & ALL Official Districts Grid */}
-              {currentStateCensus && (
-                <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4 shadow-2xs">
+              {/* Selected State Summary & ALL Official Districts Grid — smooth enter/exit on state switch */}
+              <AnimatedTransitionPanel
+                transitionKey={`state-panel:${selectedState}`}
+                variant="district"
+              >
+                {currentStateCensus ? (
+                  <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4 shadow-2xs">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 text-xs text-[var(--muted)] font-mono-data">
@@ -645,25 +655,25 @@ export default function UrbanLocalBodiesPage() {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+                    <div className={`p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(0)}`}>
                       <span className="text-[var(--muted)] block">Corporations</span>
                       <span className="font-mono-data font-bold text-base text-[var(--ink)] tabular-nums">
                         {currentStateCensus.municipalCorporations}
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+                    <div className={`p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(1)}`}>
                       <span className="text-[var(--muted)] block">Municipal Councils</span>
                       <span className="font-mono-data font-bold text-base text-[var(--ink)] tabular-nums">
                         {currentStateCensus.municipalCouncils}
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+                    <div className={`p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(2)}`}>
                       <span className="text-[var(--muted)] block">Nagar Panchayats</span>
                       <span className="font-mono-data font-bold text-base text-[var(--ink)] tabular-nums">
                         {currentStateCensus.nagarPanchayats}
                       </span>
                     </div>
-                    <div className="p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)]">
+                    <div className={`p-3 rounded-lg bg-[var(--subtle)] border border-[var(--border)] ${staggerCardClass(3)}`}>
                       <span className="text-[var(--muted)] block">Indexed / Total Wards</span>
                       <span className="font-mono-data font-bold text-base text-[var(--gov-navy)] tabular-nums">
                         {stateNagarsevaks.length.toLocaleString('en-IN')} /{' '}
@@ -705,8 +715,11 @@ export default function UrbanLocalBodiesPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
-                      {stateDistrictBreakdown.map(dist => {
+                    <div
+                      key={`districts-grid-${selectedState}`}
+                      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1"
+                    >
+                      {stateDistrictBreakdown.map((dist, idx) => {
                         const active = selectedDistrict === dist.district;
                         return (
                           <button
@@ -717,7 +730,7 @@ export default function UrbanLocalBodiesPage() {
                               setSelectedULB('ALL');
                               setPage(1);
                             }}
-                            className={`text-left px-3 py-2.5 rounded-md border text-xs transition-colors cursor-pointer ${
+                            className={`text-left px-3 py-2.5 rounded-md border text-xs transition-linear-fast cursor-pointer ${staggerCardClass(idx)} ${
                               active
                                 ? 'bg-[var(--gov-navy)] text-white border-[var(--gov-navy)]'
                                 : 'bg-[var(--subtle)] hover:bg-[var(--card)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--gov-navy)]'
@@ -755,9 +768,14 @@ export default function UrbanLocalBodiesPage() {
                     </div>
                   </div>
                 </div>
-              )}
+                ) : null}
+              </AnimatedTransitionPanel>
 
-              {/* Step 3: Verified Nagarsevaks & Municipal Councillors Table */}
+              {/* Step 3: Verified Nagarsevaks & Municipal Councillors Table — smooth enter/exit on state/district/ULB switch */}
+              <AnimatedTransitionPanel
+                transitionKey={`ward-list:${selectedState}|${selectedDistrict}|${selectedULB}`}
+                variant="ward"
+              >
               <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
                 <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--subtle)] space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -908,11 +926,14 @@ export default function UrbanLocalBodiesPage() {
                           <th scope="col" className="py-3 px-4 text-right whitespace-nowrap">Dossier</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--border)] text-xs">
-                        {pagedNagarsevaks.map(pol => (
+                      <tbody
+                        key={`nag-rows-${selectedState}|${selectedDistrict}|${selectedULB}|${clampedPage}|${appliedWardQuery}`}
+                        className="divide-y divide-[var(--border)] text-xs"
+                      >
+                        {pagedNagarsevaks.map((pol, idx) => (
                           <tr
                             key={pol.slug}
-                            className="hover:bg-[var(--subtle)]/70 transition-colors"
+                            className={`hover:bg-[var(--subtle)]/70 transition-colors ${staggerRowClass(idx)}`}
                           >
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -924,12 +945,19 @@ export default function UrbanLocalBodiesPage() {
                                   size="sm"
                                 />
                                 <div className="min-w-0">
-                                  <Link
-                                    href={`/politicians/${pol.slug}`}
-                                    className="font-semibold text-[var(--ink)] hover:text-[var(--gov-navy)] block truncate"
-                                  >
-                                    {pol.fullName}
-                                  </Link>
+                                  <div className="flex items-center gap-1.5">
+                                    <Link
+                                      href={`/politicians/${pol.slug}`}
+                                      className="font-semibold text-[var(--ink)] hover:text-[var(--gov-navy)] block truncate"
+                                    >
+                                      {pol.fullName}
+                                    </Link>
+                                    {pol.profileVerificationStatus === 'OUTDATED' && (
+                                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-mono-data font-semibold shrink-0">
+                                        Historical
+                                      </span>
+                                    )}
+                                  </div>
                                   <span className="text-[11px] text-[var(--muted)] block truncate">
                                     {pol.currentDesignation}
                                   </span>
@@ -945,7 +973,7 @@ export default function UrbanLocalBodiesPage() {
                               </div>
                             </td>
                             <td className="py-3 px-4 text-[var(--ink-secondary)] hidden sm:table-cell whitespace-nowrap">
-                              <div>{pol.districtName}</div>
+                              <div>{pol.districtName || 'District not reported'}</div>
                               <div className="text-[11px] text-[var(--muted)]">{pol.stateName}</div>
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
@@ -1005,13 +1033,14 @@ export default function UrbanLocalBodiesPage() {
                   </div>
                 )}
               </div>
+              </AnimatedTransitionPanel>
             </div>
           </div>
         )}
 
         {/* VIEW 2: ALL 2,564 NAMED URBAN LOCAL BODIES (CORPORATIONS + COUNCILS + NAGAR PANCHAYATS) */}
         {viewMode === 'ulbs' && (
-          <section className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
+          <section className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs animate-gov-panel">
             <div className="p-5 border-b border-[var(--border)] space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-0.5">
@@ -1089,13 +1118,16 @@ export default function UrbanLocalBodiesPage() {
                     <th scope="col" className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)] text-xs">
+                <tbody
+                  key={`ulb-rows-${ulbStateFilter}|${ulbTypeFilter}|${clampedUlbPage}|${ulbSearch}`}
+                  className="divide-y divide-[var(--border)] text-xs"
+                >
                   {pagedULBs.map((u, idx) => {
                     const stSec = getSecPortalForState(u.state);
                     return (
                       <tr
                         key={`${u.state}-${u.name}-${idx}`}
-                        className="hover:bg-[var(--subtle)]/70 transition-colors"
+                        className={`hover:bg-[var(--subtle)]/70 transition-colors ${staggerRowClass(idx)}`}
                       >
                         <td className="py-3 px-4 font-semibold text-[var(--ink)]">{u.name}</td>
                         <td className="py-3 px-4 font-mono-data text-[11px] text-[var(--ink-secondary)] whitespace-nowrap">
@@ -1104,7 +1136,7 @@ export default function UrbanLocalBodiesPage() {
                         <td className="py-3 px-4 text-[var(--ink-secondary)]">{u.district}</td>
                         <td className="py-3 px-4 text-[var(--ink-secondary)]">{u.state}</td>
                         <td className="py-3 px-4 text-right font-mono-data font-semibold tabular-nums">
-                          {u.wards > 0 ? u.wards : '—'}
+                          {u.wards !== null && u.wards > 0 ? u.wards : 'Not reported'}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                           <button
@@ -1113,9 +1145,29 @@ export default function UrbanLocalBodiesPage() {
                               setSelectedState(u.state);
                               setSelectedDistrict('ALL');
                               setSelectedULB('ALL');
-                              const firstWord = u.name.split(' ')[0];
-                              setWardQueryInput(firstWord);
-                              setAppliedWardQuery(firstWord);
+                              const words = u.name.split(/\s+/).filter(Boolean);
+                              const genericPrefixes = new Set([
+                                'greater',
+                                'new',
+                                'municipal',
+                                'nagar',
+                                'brihanmumbai',
+                                'south',
+                                'north',
+                                'east',
+                                'west'
+                              ]);
+                              const meaningful =
+                                words.find(w => !genericPrefixes.has(w.toLowerCase())) ||
+                                u.district ||
+                                words[0] ||
+                                '';
+                              const targetTerm =
+                                u.name.toLowerCase().includes('brihanmumbai')
+                                  ? 'Mumbai'
+                                  : meaningful;
+                              setWardQueryInput(targetTerm);
+                              setAppliedWardQuery(targetTerm);
                               setPage(1);
                               setViewMode('drilldown');
                             }}
@@ -1175,7 +1227,7 @@ export default function UrbanLocalBodiesPage() {
 
         {/* VIEW 3: ALL 36 STATES & UTs ULB CENSUS TABLE (SUMMING TO 98,220 WARDS) */}
         {viewMode === 'census' && (
-          <section className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs">
+          <section className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xs animate-gov-panel">
             <div className="p-5 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-serif-civic font-bold text-[var(--ink)]">
@@ -1206,11 +1258,14 @@ export default function UrbanLocalBodiesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)] text-xs">
-                  {STATE_ULB_CENSUS_2026.map(row => {
+                  {STATE_ULB_CENSUS_2026.map((row, idx) => {
                     const indexed = indexedStats.byState.get(row.state) || 0;
                     const distCount = indexedStats.officialDistByState.get(row.state) || 0;
                     return (
-                      <tr key={row.state} className="hover:bg-[var(--subtle)]/70 transition-colors">
+                      <tr
+                        key={row.state}
+                        className={`hover:bg-[var(--subtle)]/70 transition-colors ${staggerRowClass(idx)}`}
+                      >
                         <td className="py-3 px-4">
                           <button
                             type="button"

@@ -267,6 +267,15 @@ for (let i = 0; i < rosterRows.length; i++) {
 
   const seatNum = parseInt(row.no, 10);
   const canonicalState = row.s === 'Delhi' ? 'Delhi (NCT)' : row.s;
+  const isPlaceholderSeat = /\bAssembly Seat \d+\b/i.test(row.cn) || /\bSeat \d+\b/i.test(row.n);
+  const recordStatus = isPlaceholderSeat
+    ? ('PLACEHOLDER_UNVERIFIED' as const)
+    : isVacant
+    ? ('VACANT' as const)
+    : ('ACTIVE' as const);
+  const profileStatus = isPlaceholderSeat
+    ? ('UNVERIFIED' as const)
+    : ('PARTIALLY_VERIFIED' as const);
 
   assembledPoliticians.push({
     id: `const-${row.c.toLowerCase()}-${i + 1}`,
@@ -284,14 +293,17 @@ for (let i = 0; i < rosterRows.length; i++) {
     constituencyType: portal.chamber,
     constituencyNumber: Number.isFinite(seatNum) ? seatNum : 0,
     stateName: canonicalState,
-    districtName: row.d || canonicalState,
+    districtName: (row.d || '').trim(),
     cityOrPlace: row.cn,
     currentDesignation: isVacant
       ? `Vacant Seat · ${portal.chamber} (${canonicalState})`
+      : isPlaceholderSeat
+      ? `Unindexed Seat Placeholder · ${portal.chamber} (${canonicalState})`
       : `${portal.designation} · ${canonicalState}`,
     age: 0,
     gender: 'Not Disclosed',
-    profileVerificationStatus: 'VERIFIED',
+    profileVerificationStatus: profileStatus,
+    recordStatus,
     isDemonstrationPilotRecord: false,
     primaryAffidavitUrl: portal.url,
     primaryAffidavitDocTitle: portal.title,
@@ -299,7 +311,9 @@ for (let i = 0; i < rosterRows.length; i++) {
     lastAuditedDate: '2026-12-08',
     verificationAuditSummary: isVacant
       ? `Sanctioned ${portal.chamber} seat in ${row.s} currently vacant or awaiting by-election notification.`
-      : `Verified serving ${portal.chamber} representative for ${row.cn}, ${row.s}. Inspect official ECI Form 26 & Digital Sansad / State Legislature rolls for full sworn filings.`,
+      : isPlaceholderSeat
+      ? `Placeholder assembly seat entry in ${row.s} awaiting individual MLA roster & ECI Form 26 indexing.`
+      : `Roster entry for ${portal.chamber} seat ${row.cn}, ${row.s}. Individual ECI Form 26 financial and legal schedules are not yet indexed in NetaLens; inspect linked primary portal.`,
     education: {
       degree: makeUnverifiedField<string>(
         'Inspect ECI Form 26 (Item 10)',
@@ -386,7 +400,11 @@ for (let i = 0; i < nagarsevakRows.length; i++) {
   const constituencyDisplay = row.w.toLowerCase().includes(row.ulb.toLowerCase())
     ? row.w
     : `${row.ulb} · ${row.w}`;
-  const docTitle = `${sec.name} — Municipal Roll (${row.yr || '2021–2026'})`;
+  const cycleStr = (row.yr || '').trim();
+  const cycleMatch = cycleStr.match(/(\d{4})\s*[–-]\s*(\d{4})/);
+  const termEndYear = cycleMatch ? parseInt(cycleMatch[2], 10) : null;
+  const isHistoricalExpired = termEndYear !== null && termEndYear < 2026;
+  const docTitle = `${sec.name} — Municipal Roll (${cycleStr || 'Cycle not specified'})`;
 
   assembledPoliticians.push({
     id: `ulb-nagarsevak-${i + 1}`,
@@ -404,19 +422,27 @@ for (let i = 0; i < nagarsevakRows.length; i++) {
     constituencyType: 'Municipal Body',
     constituencyNumber: Number.isFinite(wardNum) ? wardNum : 0,
     stateName: canonicalState,
-    districtName: row.d || canonicalState,
+    districtName: (row.d || '').trim(),
     cityOrPlace: row.ulb,
-    keyAreas: [row.w, row.ulb, row.d || canonicalState],
-    currentDesignation: `${row.r} · ${canonicalState}`,
+    keyAreas: [row.w, row.ulb, row.d].filter(Boolean),
+    currentDesignation: isHistoricalExpired
+      ? `${row.r} (${cycleStr} Term Ended) · ${canonicalState}`
+      : `${row.r} · ${canonicalState}`,
     age: 0,
     gender: 'Not Disclosed',
-    profileVerificationStatus: 'VERIFIED',
+    profileVerificationStatus: isHistoricalExpired ? 'OUTDATED' : 'PARTIALLY_VERIFIED',
+    recordStatus: isHistoricalExpired ? 'HISTORICAL_TERM_ENDED' : 'ACTIVE',
+    termCycleNote: isHistoricalExpired
+      ? `Elected for municipal cycle ${cycleStr}. Statutory term ended prior to 2026; retained as historical SEC roll pending fresh election indexing.`
+      : undefined,
     isDemonstrationPilotRecord: false,
     primaryAffidavitUrl: sec.url,
     primaryAffidavitDocTitle: docTitle,
-    affidavitFilingDate: row.yr || '2021–2026 Cycle',
+    affidavitFilingDate: cycleStr || 'Cycle not specified',
     lastAuditedDate: '2026-12-08',
-    verificationAuditSummary: `Verified elected Urban Local Body representative (${row.r}) in ${row.ulb}, ${row.d} district, ${canonicalState}. Inspect ${sec.name} official municipal rolls for individual ward affidavit filings.`,
+    verificationAuditSummary: isHistoricalExpired
+      ? `Historical Urban Local Body roll entry (${row.r}, cycle ${cycleStr}) in ${row.ulb}${row.d ? `, ${row.d} district` : ''}, ${canonicalState}. Statutory term has ended; inspect ${sec.name} for current ward status.`
+      : `Municipal roll entry (${row.r}, cycle ${cycleStr || 'unspecified'}) in ${row.ulb}${row.d ? `, ${row.d} district` : ''}, ${canonicalState}. Individual ward financial/legal affidavits are not yet indexed; consult ${sec.name}.`,
     education: {
       degree: makeUnverifiedField<string>('Inspect SEC Municipal Affidavit', docTitle, sec.url),
       institution: makeUnverifiedField<string>(sec.name, docTitle, sec.url),
